@@ -3,64 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0a5a62">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>عيادتي</title>
 <style>
-:root{--p:#0f766e;--pd:#115e59;--bg:#f3f6f6;--c:#fff;--t:#16302e;--m:#64807d;--l:#dbe5e4;--r:#c0392b;--w:#b7791f;--g:#1f8a4c}
+:root{--p:#0e7c86;--pd:#0a5a62;--p2:#16a39a;--bg:#eaf2f2;--c:#fff;--t:#12303a;--m:#5f7b82;--l:#d6e4e5;--r:#c8453a;--w:#c58a1b;--g:#1c8a52;--gold:#f2b84b;--sh:0 2px 8px #0b3a4012,0 1px 2px #0b3a4010}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t);font-size:16px}
-header{position:sticky;top:0;z-index:5;background:var(--p);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
-header h1{font-size:18px;margin:0;flex:1}
-header select{background:#fff2;color:#fff;border:1px solid #fff5;border-radius:8px;padding:6px;font-size:14px;max-width:46%}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#dcecec 0,#eef5f4 240px,#eef5f4 100%) fixed;color:var(--t);font-size:16px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0a5a62,#0e7c86 55%,#16a39a);color:#fff;display:flex;align-items:center;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 3px 12px #0a5a6240}
+header h1{font-size:19px;margin:0;flex:1;letter-spacing:.2px}
+header select{background:#ffffff26;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:7px;font-size:14px;max-width:46%}
 header select option{color:#000}
-header button{background:none;border:0;color:#fff;font-size:22px;padding:2px 8px}
-main{max-width:980px;margin:0 auto;padding:12px 12px 90px}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--c);border-top:1px solid var(--l);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:980px;margin:0 auto;padding:14px 12px 96px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffee;backdrop-filter:blur(8px);border-top:1px solid var(--l);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -3px 14px #0a5a6214}
 nav a{flex:1;text-align:center;padding:8px 2px;color:var(--m);text-decoration:none;font-size:12px}
 nav a b{display:block;font-size:20px;font-weight:400}
 nav a.on{color:var(--p);font-weight:700}
-.card{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:12px;margin-bottom:10px}
+nav a.on b{transform:scale(1.12)}
+.card{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
 .row{display:flex;align-items:center;gap:10px}
 .row>.grow{flex:1;min-width:0}
-.item{display:flex;align-items:center;gap:10px;padding:12px;background:var(--c);border:1px solid var(--l);border-radius:12px;margin-bottom:8px;color:inherit;text-decoration:none}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--c);border:1px solid var(--l);border-radius:16px;margin-bottom:9px;color:inherit;text-decoration:none;box-shadow:var(--sh)}
+.item:active{background:#f2f9f9}
 .item .grow{flex:1;min-width:0}
 .item .s,.s{color:var(--m);font-size:13px}
 .item .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-h2{font-size:17px;margin:16px 0 8px}
+h2{font-size:16px;margin:20px 4px 10px;color:var(--pd)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:12px}
-.stat b{display:block;font-size:22px;margin-top:4px}
-.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-family:inherit}
-.btn.o{background:#fff;color:var(--p);border:1px solid var(--p)}
-.btn.d{background:var(--r)}
+.stat{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px;box-shadow:var(--sh);border-top:4px solid var(--p2)}
+.stat:nth-child(3){border-top-color:var(--g)}.stat:nth-child(4){border-top-color:var(--r)}.stat:nth-child(2){border-top-color:var(--gold)}
+.stat b{display:block;font-size:23px;margin-top:4px}
+.btn{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:12px;padding:11px 18px;font-size:15px;font-family:inherit;box-shadow:0 2px 6px #0e7c8638}
+.btn.o{background:#fff;color:var(--p);border:1px solid var(--p);box-shadow:none}
+.btn.d{background:var(--r);box-shadow:none}
 .btn.sm{padding:6px 12px;font-size:13px}
-.fab{position:fixed;bottom:76px;left:16px;z-index:6;width:56px;height:56px;border-radius:50%;font-size:28px;box-shadow:0 3px 10px #0004;padding:0}
-input,select,textarea{width:100%;padding:10px;border:1px solid var(--l);border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:var(--t)}
+.fab{position:fixed;bottom:78px;left:16px;z-index:6;width:58px;height:58px;border-radius:50%;font-size:30px;box-shadow:0 4px 14px #0a5a6255;padding:0}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--l);border-radius:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--t)}
+input:focus,select:focus,textarea:focus{outline:2px solid #16a39a66;border-color:var(--p2)}
 textarea{min-height:80px}
 label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .chk{display:flex;flex-wrap:wrap;gap:6px}
-.chk label{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--l);border-radius:20px;color:var(--t);font-size:14px}
+.chk label{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--l);border-radius:20px;color:var(--t);font-size:14px;background:#fff}
 .chk input{width:auto}
 .tabs{display:flex;gap:6px;margin:10px 0;overflow:auto}
-.tabs a{padding:8px 14px;border-radius:20px;background:var(--c);border:1px solid var(--l);color:var(--t);text-decoration:none;white-space:nowrap;font-size:14px}
-.tabs a.on{background:var(--p);color:#fff;border-color:var(--p)}
-.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#e6f2f1;color:var(--pd);margin:2px}
-.tag.r{background:#fbe4e1;color:var(--r)}
+.tabs a{padding:8px 15px;border-radius:20px;background:var(--c);border:1px solid var(--l);color:var(--t);text-decoration:none;white-space:nowrap;font-size:14px}
+.tabs a.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border-color:var(--p)}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;background:#dff1f0;color:var(--pd);margin:2px}
+.tag.r{background:#fbe3e0;color:var(--r)}
 .neg{color:var(--r)}.pos{color:var(--g)}
-.modal{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.modal>div{background:var(--c);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.fno{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:52px;padding:0 10px;border-radius:14px;background:linear-gradient(135deg,#fff3d6,#f9d98d);color:#6b4500;font-weight:800;font-size:22px;border:1px solid #ecc263;flex:none;font-variant-numeric:tabular-nums}
+.fno small{font-size:10px;font-weight:600;display:block;line-height:1;margin-bottom:2px;opacity:.75}
+.fno.sm{min-width:44px;height:44px;font-size:18px}
+.fno.none{background:#eef3f3;border-color:var(--l);color:var(--m);font-weight:600}
+.fbig{display:flex;align-items:center;gap:14px}
+.fbig .fno{min-width:70px;height:70px;font-size:32px;border-radius:18px}
+.qs{display:flex;gap:8px}.qs input{font-size:18px}
+.modal{position:fixed;inset:0;background:#06242a99;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:var(--c);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
 .modal .acts{display:flex;gap:8px;margin-top:16px}.modal .acts .btn{flex:1}
 .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.imgs figure{margin:0;background:var(--c);border:1px solid var(--l);border-radius:10px;overflow:hidden}
+.imgs figure{margin:0;background:var(--c);border:1px solid var(--l);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
 .imgs img{width:100%;height:110px;object-fit:cover;display:block;background:#222}
 .imgs figcaption{padding:6px;font-size:12px}
 .viewer{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
 .viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
 .viewer .bar{color:#fff;padding:10px;display:flex;gap:8px;align-items:center}
 .empty{text-align:center;color:var(--m);padding:30px 0}
-.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;z-index:40;font-size:14px}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12303a;color:#fff;padding:10px 18px;border-radius:20px;z-index:40;font-size:14px}
 </style>
 </head>
 <body>
@@ -91,6 +101,7 @@ const age=d=>{if(!d)return'';const a=new Date(d),n=new Date();let y=n.getFullYea
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 let BR=localStorage.getItem('branch')||'all';
 let branches=[];
+const fno=(p,c)=>p.fileNo?`<span class="fno ${c||''}"><span><small>ملف</small>${esc(p.fileNo)}</span></span>`:`<span class="fno none ${c||''}">—</span>`;
 const bname=id=>(branches.find(b=>b.id===id)||{}).name||'—';
 const inBr=x=>BR==='all'||x.branch===BR;
 const PROCS=['كشف','استشارة','حشو','علاج عصب','خلع عادي','خلع جراحي (ضرس عقل)','زراعة أسنان','رفع جيب (Sinus Lift)','تطعيم عظمي','تنظيف جير','تركيبات','جراحة فكين','خياطة جروح الوجه','خزعة','تجبير كسر الفك','متابعة','أخرى'];
@@ -104,6 +115,7 @@ function field(f,v){v=v==null?'':v;const id='f_'+f.k;let h='';
 if(f.t==='area')h=`<textarea id="${id}">${esc(v)}</textarea>`;
 else if(f.t==='sel')h=`<select id="${id}">${f.o.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
 else if(f.t==='chk'){const s=new Set(v||[]);h=`<div class="chk" id="${id}">${f.o.map(o=>`<label><input type="checkbox" value="${esc(o)}"${s.has(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
+else if(f.t==='num')h=`<input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(v)}">`;
 else h=`<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.t==='number'?' inputmode="decimal" step="any"':''}>`;
 return`<label for="${id}">${esc(f.l)}</label>`+h}
 function form(title,fields,vals,save,extra){vals=vals||{};
@@ -112,7 +124,7 @@ m.querySelector('[data-x]').onclick=()=>m.remove();
 m.querySelector('[data-s]').onclick=async()=>{const o={};for(const f of fields){const e=m.querySelector('#f_'+f.k);
 if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
 if(fields[0].req&&!o[fields[0].k]){toast('الاسم مطلوب');return}
-await save(o);m.remove()};return m}
+try{await save(o)}catch(e){toast(e.message);return}m.remove()};return m}
 function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><button class="btn o" data-x>لا</button><button class="btn d" data-s>حذف</button></div>`);
 m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('[data-s]').onclick=async()=>{await fn();m.remove()}}
 /* ---------- router ---------- */
@@ -133,12 +145,14 @@ $('#brsel').onchange=e=>{BR=e.target.value;localStorage.setItem('branch',BR);ren
 window.addEventListener('hashchange',render);
 function fab(fn){const b=document.createElement('button');b.className='btn fab';b.textContent='+';b.onclick=fn;$('#app').appendChild(b)}
 /* ---------- patient helpers ---------- */
-const PF=[{k:'name',l:'الاسم',req:1},{k:'phone',l:'التليفون',t:'tel'},{k:'dob',l:'تاريخ الميلاد',t:'date'},{k:'gender',l:'النوع',t:'sel',o:['ذكر','أنثى']},
+const PF=[{k:'name',l:'الاسم',req:1},{k:'fileNo',l:'رقم الملف الورقي (اختياري، لا يتكرر في نفس الفرع)',t:'num'},{k:'phone',l:'التليفون',t:'tel'},{k:'dob',l:'تاريخ الميلاد',t:'date'},{k:'gender',l:'النوع',t:'sel',o:['ذكر','أنثى']},
 {k:'branch',l:'الفرع',t:'sel',o:[]},{k:'job',l:'الوظيفة / العنوان'},{k:'complaint',l:'الشكوى الرئيسية',t:'area'},
 {k:'medical',l:'التاريخ المرضي',t:'chk',o:MED},{k:'medNotes',l:'تفاصيل مرضية / أدوية حالية',t:'area'},{k:'surgHx',l:'عمليات سابقة',t:'area'},{k:'dentalHx',l:'التاريخ السني',t:'area'},{k:'notes',l:'ملاحظات',t:'area'}];
 function patientForm(p){const f=PF.map(x=>x.k==='branch'?{...x,o:branches.map(b=>[b.id,b.name])}:x);
 if(!branches.length){toast('ضيف فرع الأول من المزيد');location.hash='#/more';return}
 form(p?'تعديل بيانات المريض':'مريض جديد',f,p||{branch:BR!=='all'?BR:branches[0].id,gender:'ذكر'},async o=>{
+o.fileNo=String(o.fileNo||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+if(o.fileNo){const dup=(await all('patients')).find(x=>x.id!==(p&&p.id)&&x.branch===o.branch&&x.fileNo===o.fileNo);if(dup)throw new Error('رقم الملف '+o.fileNo+' مستخدم في نفس الفرع: '+dup.name)}
 const r={...(p||{id:uid(),created:Date.now()}),...o};await put('patients',r);toast('تم الحفظ');location.hash='#/p/'+r.id;render()})}
 async function balance(pid,visits,txns){const fees=visits.filter(v=>v.patient===pid).reduce((s,v)=>s+(v.fee||0),0);
 const paid=txns.filter(t=>t.patient===pid&&t.type==='in').reduce((s,t)=>s+t.amount,0);return fees-paid}
@@ -153,22 +167,25 @@ const inc=mt.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0),exp=mt.filter(
 const fu=vis.filter(v=>inBr(v)&&v.next&&v.next>=t).sort((a,b)=>a.next.localeCompare(b.next)).slice(0,8);
 const mine=pts.filter(inBr);
 let debt=0;for(const p of mine){const b=await balance(p.id,vis,tx_);if(b>0)debt+=b}
-app.innerHTML=`<div class="grid"><div class="stat"><span class="s">مرضى</span><b>${mine.length}</b></div><div class="stat"><span class="s">زيارات اليوم</span><b>${vt.length}</b></div>
+app.innerHTML=`<div class="qs" style="margin-bottom:12px"><input id="hq" inputmode="search" placeholder="🔍 هات ملف رقم... أو اسم مريض"><button class="btn" id="hg">فتح</button></div><div class="grid"><div class="stat"><span class="s">مرضى</span><b>${mine.length}</b></div><div class="stat"><span class="s">زيارات اليوم</span><b>${vt.length}</b></div>
 <div class="stat"><span class="s">دخل الشهر</span><b class="pos">${money(inc)}</b></div><div class="stat"><span class="s">مصروفات الشهر</span><b class="neg">${money(exp)}</b></div>
 <div class="stat"><span class="s">صافي الشهر</span><b>${money(inc-exp)}</b></div><div class="stat"><span class="s">مستحقات على المرضى</span><b class="neg">${money(debt)}</b></div></div>
 <h2>زيارات اليوم</h2>${vt.length?vt.map(v=>vItem(v,ps)).join(''):'<div class="empty">مفيش زيارات اليوم</div>'}
 <h2>متابعات / مواعيد جاية</h2>${fu.length?fu.map(v=>{const p=ps.get(v.patient)||{};return`<a class="item" href="#/p/${v.patient}"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)} · ${esc(bname(v.branch))}</div></div><span class="tag">${v.next}</span></a>`}).join(''):'<div class="empty">مفيش مواعيد</div>'}
 <h2>مخزون ناقص</h2>${low.length?low.map(i=>`<div class="item"><div class="grow"><div class="n">${esc(i.name)}</div><div class="s">${esc(bname(i.branch))}</div></div><span class="tag r">${i.qty} ${esc(i.unit)}</span></div>`).join(''):'<div class="empty">المخزون تمام</div>'}`;
+const go=()=>{const v=$('#hq').value.trim();if(!v)return;sessionStorage.setItem('pq',v);location.hash='#/patients'};$('#hg').onclick=go;$('#hq').onkeydown=e=>{if(e.key==='Enter')go()};
 if(!branches.length)app.innerHTML='<div class="card"><b>أهلاً دكتور 👋</b><p>ابدأ بإضافة أول فرع، وبعدها ضيف المرضى.</p><a class="btn" href="#/more" style="text-decoration:none;display:inline-block">إضافة فرع</a></div>'+app.innerHTML}
 function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · سن '+esc(v.teeth):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
 async function vPatients(app){
 const [pts,vis]=await Promise.all([all('patients'),all('visits')]);
 const last=new Map();vis.forEach(v=>{if(!last.has(v.patient)||last.get(v.patient)<v.date)last.set(v.patient,v.date)});
-app.innerHTML=`<input id="q" placeholder="🔍 بحث بالاسم أو التليفون"><div id="lst" style="margin-top:10px"></div>`;
-const draw=()=>{const q=$('#q').value.trim().toLowerCase();
-const l=pts.filter(inBr).filter(p=>!q||(p.name+' '+p.phone).toLowerCase().includes(q)).sort((a,b)=>(last.get(b.id)||'').localeCompare(last.get(a.id)||'')||a.name.localeCompare(b.name,'ar'));
-$('#lst').innerHTML=l.length?l.map(p=>`<a class="item" href="#/p/${p.id}"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.phone||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${(p.medical||[]).length?'<span class="tag r">⚠ مرضي</span>':''}</a>`).join(''):'<div class="empty">مفيش مرضى. اضغط + لإضافة مريض.</div>'};
-$('#q').oninput=draw;draw();fab(()=>patientForm())}
+app.innerHTML=`<input id="q" inputmode="search" placeholder="🔍 رقم الملف أو الاسم أو التليفون" style="font-size:18px"><div id="lst" style="margin-top:10px"></div>`;
+const norm=x=>String(x).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const exact=q=>/^\d+$/.test(q)?pts.filter(inBr).filter(p=>p.fileNo===q.replace(/^0+(?=\d)/,'')):[];
+const draw=()=>{const q=norm($('#q').value.trim().toLowerCase());const ex=new Set(exact(q).map(p=>p.id));
+const l=pts.filter(inBr).filter(p=>!q||ex.has(p.id)||(p.name+' '+p.phone+' '+(p.fileNo||'')).toLowerCase().includes(q)).sort((a,b)=>(ex.has(b.id)-ex.has(a.id))||(last.get(b.id)||'').localeCompare(last.get(a.id)||'')||a.name.localeCompare(b.name,'ar'));
+$('#lst').innerHTML=l.length?l.map(p=>`<a class="item" href="#/p/${p.id}">${fno(p,'sm')}<div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.phone||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${(p.medical||[]).length?'<span class="tag r">⚠ مرضي</span>':''}</a>`).join(''):'<div class="empty">مفيش مرضى. اضغط + لإضافة مريض.</div>'};
+$('#q').oninput=draw;$('#q').onkeydown=e=>{if(e.key==='Enter'){const q=norm($('#q').value.trim());const x=exact(q);if(x.length===1)location.hash='#/p/'+x[0].id;e.target.blur()}};const pq=sessionStorage.getItem('pq');if(pq){sessionStorage.removeItem('pq');$('#q').value=pq;draw();const x=exact(norm(pq));if(x.length===1){location.hash='#/p/'+x[0].id;return}}else draw();fab(()=>patientForm())}
 async function vPatient(app,id,tab){
 const p=await get('patients',id);if(!p){app.innerHTML='<div class="empty">المريض مش موجود</div>';return}
 const [vis,fl,tl]=await Promise.all([all('visits'),all('files'),all('txns')]);
@@ -179,7 +196,7 @@ $('#ttl').textContent=p.name;
 const T=[['info','البيانات'],['visits','الزيارات ('+mv.length+')'],['files','الصور والأشعة ('+mf.length+')'],['pay','الحساب']];
 let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
 if(tab==='info'){
-h+=`<div class="card"><div class="row"><div class="grow"><div class="n" style="font-size:18px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>`:''}</div></div>
+h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>`:''}</div></div>
 <div class="card"><div class="s">الشكوى</div><div>${esc(p.complaint||'—')}</div></div>
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
@@ -256,7 +273,7 @@ $('#e1').onclick=()=>exportAll(true);$('#e2').onclick=()=>exportAll(false);
 $('#imp').onchange=async e=>{try{await importAll(e.target.files[0]);render()}catch(x){toast('فشل: '+x.message)}}}
 /* ---------- boot ---------- */
 openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}).catch(e=>{$('#app').textContent='المتصفح لا يدعم التخزين: '+e.message});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>{r.update();let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.modal'))location.reload();had=true})}).catch(()=>{})}).catch(e=>{$('#app').textContent='المتصفح لا يدعم التخزين: '+e.message});
 </script>
 </body>
 </html>
