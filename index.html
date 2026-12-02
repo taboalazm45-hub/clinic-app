@@ -71,12 +71,14 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .viewer .bar{color:#fff;padding:10px;display:flex;gap:8px;align-items:center}
 .empty{text-align:center;color:var(--m);padding:30px 0}
 .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#12303a;color:#fff;padding:10px 18px;border-radius:20px;z-index:40;font-size:14px}
+.btn.wa{background:#1fa855}.bdg{position:absolute;top:2px;margin-inline-start:-6px;background:var(--r);color:#fff;font-style:normal;font-size:11px;min-width:17px;height:17px;line-height:17px;border-radius:9px;padding:0 4px}nav a b{position:relative}
 </style>
 </head>
 <body>
 <header><h1 id="ttl">عيادتي</h1><select id="brsel" aria-label="الفرع"></select></header>
 <main id="app"></main>
 <nav id="nav"></nav>
+<script src="qr.js"></script>
 <script>
 "use strict";
 /* ---------- DB ---------- */
@@ -128,17 +130,17 @@ try{await save(o)}catch(e){toast(e.message);return}m.remove()};return m}
 function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><button class="btn o" data-x>لا</button><button class="btn d" data-s>حذف</button></div>`);
 m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('[data-s]').onclick=async()=>{await fn();m.remove()}}
 /* ---------- router ---------- */
-const NAV=[['#/','🏠','الرئيسية'],['#/patients','👥','المرضى'],['#/stock','📦','المخزون'],['#/money','💰','الحسابات'],['#/more','⚙️','المزيد']];
+const NAV=[['#/','🏠','الرئيسية'],['#/patients','👥','المرضى'],['#/book','📥','الحجوزات'],['#/stock','📦','المخزون'],['#/money','💰','الحسابات'],['#/more','⚙️','المزيد']];
 async function render(){
 branches=await all('branches');
 const sel=$('#brsel');sel.innerHTML='<option value="all">كل الفروع</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
 if(BR!=='all'&&!branches.some(b=>b.id===BR))BR='all';sel.value=BR;
 const h=location.hash||'#/';const [p,a,b]=h.slice(2).split('/');
-$('#nav').innerHTML=NAV.map(n=>`<a href="${n[0]}" class="${(n[0]===h||(n[0]!=='#/'&&h.startsWith(n[0])))||(n[0]==='#/patients'&&p==='p')?'on':''}"><b>${n[1]}</b>${n[2]}</a>`).join('');
+$('#nav').innerHTML=NAV.map(n=>`<a href="${n[0]}" class="${(n[0]===h||(n[0]!=='#/'&&h.startsWith(n[0])))||(n[0]==='#/patients'&&p==='p')?'on':''}"><b>${n[1]}${n[0]==='#/book'?`<i id="bkb" class="bdg" style="${PEND?'':'display:none'}">${PEND||''}</i>`:''}</b>${n[2]}</a>`).join('');
 const app=$('#app');$('#ttl').textContent='عيادتي';
 try{
 if(!p)await vHome(app);else if(p==='patients')await vPatients(app);else if(p==='p')await vPatient(app,a,b||'info');
-else if(p==='stock')await vStock(app);else if(p==='money')await vMoney(app);else await vMore(app);
+else if(p==='book')await vBook(app);else if(p==='stock')await vStock(app);else if(p==='money')await vMoney(app);else await vMore(app);
 }catch(e){app.innerHTML='<div class="card neg">حصل خطأ: '+esc(e.message)+'</div>'}
 window.scrollTo(0,0)}
 $('#brsel').onchange=e=>{BR=e.target.value;localStorage.setItem('branch',BR);render()};
@@ -174,6 +176,7 @@ app.innerHTML=`<div class="qs" style="margin-bottom:12px"><input id="hq" inputmo
 <h2>متابعات / مواعيد جاية</h2>${fu.length?fu.map(v=>{const p=ps.get(v.patient)||{};return`<a class="item" href="#/p/${v.patient}"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)} · ${esc(bname(v.branch))}</div></div><span class="tag">${v.next}</span></a>`}).join(''):'<div class="empty">مفيش مواعيد</div>'}
 <h2>مخزون ناقص</h2>${low.length?low.map(i=>`<div class="item"><div class="grow"><div class="n">${esc(i.name)}</div><div class="s">${esc(bname(i.branch))}</div></div><span class="tag r">${i.qty} ${esc(i.unit)}</span></div>`).join(''):'<div class="empty">المخزون تمام</div>'}`;
 const go=()=>{const v=$('#hq').value.trim();if(!v)return;sessionStorage.setItem('pq',v);location.hash='#/patients'};$('#hg').onclick=go;$('#hq').onkeydown=e=>{if(e.key==='Enter')go()};
+if(PEND)app.insertAdjacentHTML('afterbegin',`<a class="item" href="#/book" style="border-color:var(--r)"><div class="grow"><div class="n">📥 ${PEND} حجز جديد مستني موافقتك</div></div><span class="tag r">فتح</span></a>`);
 if(!branches.length)app.innerHTML='<div class="card"><b>أهلاً دكتور 👋</b><p>ابدأ بإضافة أول فرع، وبعدها ضيف المرضى.</p><a class="btn" href="#/more" style="text-decoration:none;display:inline-block">إضافة فرع</a></div>'+app.innerHTML}
 function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · سن '+esc(v.teeth):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
 async function vPatients(app){
@@ -196,7 +199,7 @@ $('#ttl').textContent=p.name;
 const T=[['info','البيانات'],['visits','الزيارات ('+mv.length+')'],['files','الصور والأشعة ('+mf.length+')'],['pay','الحساب']];
 let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
 if(tab==='info'){
-h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>`:''}</div></div>
+h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>${waBtn(p.phone,'sm')}`:''}</div></div>
 <div class="card"><div class="s">الشكوى</div><div>${esc(p.complaint||'—')}</div></div>
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
@@ -261,7 +264,7 @@ const b=new Blob([JSON.stringify(o)],{type:'application/json'});const a=document
 async function importAll(file){const o=JSON.parse(await file.text());if(o.app!=='clinic')throw new Error('ملف غير صحيح');
 for(const s of STORES){for(const r of o[s]||[]){if(s==='files'&&typeof r.blob==='string')r.blob=await (await fetch(r.blob)).blob();if(s==='files'&&!(r.blob instanceof Blob))continue;await put(s,r)}}toast('تم الاستيراد')}
 async function vMore(app){const lb=localStorage.getItem('lastBackup');
-app.innerHTML=`<h2 style="margin-top:0">الفروع (${branches.length})</h2>${branches.map(b=>`<div class="item"><div class="grow"><div class="n">${esc(b.name)}</div><div class="s">${esc(b.place||'')}</div></div><button class="btn o sm" data-eb="${b.id}">✎</button></div>`).join('')}<button class="btn" id="nb">+ فرع جديد</button>
+app.innerHTML=`<h2 style="margin-top:0">الفروع (${branches.length})</h2>${branches.map(b=>`<div class="item"><div class="grow"><div class="n">${esc(b.name)}</div><div class="s">${esc(b.place||'')}</div></div><button class="btn o sm" data-bk="${b.id}">🗓 حجز</button><button class="btn o sm" data-eb="${b.id}">✎</button></div>`).join('')}<button class="btn" id="nb">+ فرع جديد</button>
 <h2>النسخ الاحتياطي</h2><div class="card"><p class="s">البيانات محفوظة على الجهاز ده بس. خد نسخة احتياطية بشكل دوري وابعتها لنفسك (واتساب / درايف). آخر نسخة: ${lb||'لسه'}</p>
 <div class="row" style="flex-wrap:wrap"><button class="btn" id="e1">نسخة كاملة (مع الصور)</button><button class="btn o" id="e2">بدون صور (خفيفة)</button></div>
 <label>استرجاع من نسخة</label><input type="file" id="imp" accept=".json,application/json"></div>
@@ -269,10 +272,86 @@ app.innerHTML=`<h2 style="margin-top:0">الفروع (${branches.length})</h2>${
 const F=[{k:'name',l:'اسم الفرع / العيادة',req:1},{k:'place',l:'المحافظة / العنوان'}];
 $('#nb').onclick=()=>form('فرع جديد',F,{},async o=>{await put('branches',{id:uid(),...o});render()});
 app.querySelectorAll('[data-eb]').forEach(b=>b.onclick=()=>{const x=branches.find(y=>y.id===b.dataset.eb);form('تعديل فرع',F,x,async o=>{await put('branches',{...x,...o});render()})});
+app.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>bookSettings(branches.find(y=>y.id===b.dataset.bk)));
 $('#e1').onclick=()=>exportAll(true);$('#e2').onclick=()=>exportAll(false);
 $('#imp').onchange=async e=>{try{await importAll(e.target.files[0]);render()}catch(x){toast('فشل: '+x.message)}}}
+/* ---------- cloud (Supabase) : bookings only ---------- */
+const SB='https://tvqqrkltuhpndtwsmglj.supabase.co',SK='sb_publishable_HQb-A1klzEvE_HSS53-Zpg_04FDzN8K';
+const SITE=location.origin+location.pathname.replace(/[^/]*$/,'');
+let SES=null;try{SES=JSON.parse(localStorage.getItem('sbses')||'null')}catch(e){}
+let PEND=0;
+function saveSes(j){if(!j){SES=null;localStorage.removeItem('sbses');return}
+SES={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user&&j.user.email)||(SES&&SES.email)||''};localStorage.setItem('sbses',JSON.stringify(SES))}
+async function sbLogin(email,pw){let r;try{r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})})}catch(e){throw new Error('مفيش اتصال بالإنترنت')}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('الإيميل أو كلمة السر غلط');saveSes(j)}
+async function sbToken(){if(!SES)throw new Error('login');
+if(Date.now()>SES.exp){let r;try{r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SES.refresh})})}catch(e){throw new Error('مفيش اتصال بالإنترنت')}
+const j=await r.json().catch(()=>({}));if(!r.ok){saveSes(null);throw new Error('login')}saveSes(j)}return SES.access}
+async function sb(path,o){o=o||{};const t=await sbToken();let r;
+try{r=await fetch(SB+'/rest/v1/'+path,{method:o.method||'GET',headers:{apikey:SK,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:o.prefer||'return=minimal'},body:o.body?JSON.stringify(o.body):undefined})}catch(e){throw new Error('مفيش اتصال بالإنترنت')}
+const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+if(!r.ok)throw new Error((j&&j.message)||'خطأ في الخادم');return j}
+async function updPend(){if(!SES)return;try{const r=await sb('bookings?select=ref&status=eq.pending');PEND=r.length;
+const b=$('#bkb');if(b){b.textContent=PEND||'';b.style.display=PEND?'':'none'}}catch(e){}}
+function waNum(p){let d=String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,'');if(!d)return'';
+if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);else if(d.length===10&&d[0]==='1')d='20'+d;return d}
+const waBtn=(p,cls)=>waNum(p)?`<a class="btn wa ${cls||'sm'}" href="https://wa.me/${waNum(p)}" target="_blank" rel="noopener" style="text-decoration:none">💬 واتساب</a>`:'';
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const dfmt=s=>{const d=new Date(s+'T12:00:00');return DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)};
+const bookLink=id=>SITE+'book.html?b='+encodeURIComponent(id);
+const BST={pending:['جديد','r'],approved:['اتوافق عليه',''],rejected:['مرفوض',''],converted:['اتحول لملف','']};
+async function vBook(app){
+$('#ttl').textContent='الحجوزات';
+if(!SES){app.innerHTML=`<div class="card"><h2 style="margin-top:0">دخول الحجوزات</h2><p class="s">سجّل دخولك علشان تشوف طلبات الحجز وتوافق عليها.</p><label>الإيميل</label><input id="le" type="email" autocomplete="username" value="taboalazm45@gmail.com"><label>كلمة السر</label><input id="lp" type="password" autocomplete="current-password"><div class="neg s" id="lerr"></div><button class="btn" id="lg" style="margin-top:12px">دخول</button></div>`;
+const go=async()=>{try{$('#lg').disabled=true;await sbLogin($('#le').value.trim(),$('#lp').value);await updPend();render()}catch(e){$('#lerr').textContent=e.message;$('#lg').disabled=false}};
+$('#lg').onclick=go;$('#lp').onkeydown=e=>{if(e.key==='Enter')go()};return}
+const f=sessionStorage.getItem('bf')||'pending';
+app.innerHTML=`<div class="tabs">${[['pending','جديد'],['approved','موافق عليها'],['all','الكل']].map(t=>`<a href="#/book" data-f="${t[0]}" class="${f===t[0]?'on':''}">${t[1]}</a>`).join('')}</div><div id="bl"><div class="empty">جاري التحميل...</div></div><div class="s" style="text-align:center;margin-top:14px">${esc(SES.email)} · <a href="#/book" id="lo">خروج</a></div>`;
+app.querySelectorAll('[data-f]').forEach(a=>a.onclick=e=>{sessionStorage.setItem('bf',a.dataset.f)});
+$('#lo').onclick=e=>{e.preventDefault();saveSes(null);PEND=0;render()};
+let rows;try{rows=await sb('bookings?select=*&order=ref.desc&limit=300'+(f==='all'?'':'&status=eq.'+f))}catch(e){if(e.message==='login'){render();return}$('#bl').innerHTML='<div class="card neg">'+esc(e.message)+'</div>';return}
+if(f==='pending'){PEND=rows.length}
+$('#bl').innerHTML=rows.length?rows.map(b=>`<div class="card"><div class="row"><div class="grow"><div class="n" style="font-weight:700;font-size:16px">${esc(b.name)}</div><div class="s">${esc(bname(b.branch_id))} · ${esc(dfmt(b.day))} · طلب #${b.ref}</div></div><span class="tag ${BST[b.status][1]}">${BST[b.status][0]}</span></div>
+<div style="margin:8px 0;direction:ltr;text-align:right">${esc(b.phone)}</div>
+${b.complaint?`<div><b class="s">الشكوى:</b> ${esc(b.complaint)}</div>`:''}${b.details?`<div><b class="s">تفاصيل:</b> ${esc(b.details)}</div>`:''}
+<div class="row" style="flex-wrap:wrap;margin-top:10px"><a class="btn sm o" href="tel:${esc(b.phone)}" style="text-decoration:none">📞</a>${waBtn(b.phone)}
+${b.status==='pending'?`<button class="btn sm" data-a="approved" data-id="${b.id}">موافقة</button><button class="btn sm d" data-a="rejected" data-id="${b.id}">رفض</button>`:''}
+${b.status==='approved'||b.status==='pending'?`<button class="btn sm o" data-c="${b.id}">فتح ملف مريض</button>`:''}${b.status==='converted'&&b.local_patient_id?`<a class="btn sm o" href="#/p/${esc(b.local_patient_id)}" style="text-decoration:none">فتح الملف</a>`:''}</div></div>`).join(''):'<div class="empty">مفيش حجوزات هنا</div>';
+const by=new Map(rows.map(b=>[b.id,b]));
+app.querySelectorAll('[data-a]').forEach(x=>x.onclick=async()=>{try{await sb('bookings?id=eq.'+x.dataset.id,{method:'PATCH',body:{status:x.dataset.a,handled_at:new Date().toISOString()}});toast('تم');await updPend();render()}catch(e){toast(e.message)}});
+app.querySelectorAll('[data-c]').forEach(x=>x.onclick=async()=>{const b=by.get(x.dataset.c);
+if(!branches.some(y=>y.id===b.branch_id)){toast('الفرع مش موجود على الجهاز ده');return}
+const pts=await all('patients');const ph=waNum(b.phone);const ex=pts.find(p=>p.branch===b.branch_id&&p.phone&&waNum(p.phone)===ph);
+let pid;if(ex&&confirm('فيه مريض بنفس الرقم: '+ex.name+'\nموافق تفتح ملفه؟ (إلغاء = ملف جديد)'))pid=ex.id;
+else{pid=uid();await put('patients',{id:pid,created:Date.now(),name:b.name,phone:b.phone,branch:b.branch_id,gender:'',complaint:b.complaint||'',medNotes:b.details||'',notes:'من حجز إلكتروني #'+b.ref,medical:[]})}
+try{await sb('bookings?id=eq.'+b.id,{method:'PATCH',body:{status:'converted',local_patient_id:pid,handled_at:new Date().toISOString()}})}catch(e){toast(e.message)}
+await updPend();location.hash='#/p/'+pid});
+const nb=$('#bkb');if(nb){nb.textContent=PEND||'';nb.style.display=PEND?'':'none'}}
+async function bookSettings(br){
+if(!SES){toast('سجّل دخول من تبويب الحجوزات الأول');location.hash='#/book';return}
+let cur,days;try{[cur,days]=await Promise.all([sb('branches?id=eq.'+encodeURIComponent(br.id)+'&select=*'),sb('branch_days?branch_id=eq.'+encodeURIComponent(br.id)+'&select=*')])}catch(e){toast(e.message);return}
+const c=cur[0]||{booking_enabled:true,horizon_days:21};const dm=new Map(days.map(d=>[d.weekday,d.daily_cap]));
+const m=modal(`<h2 style="margin-top:0">الحجز الإلكتروني · ${esc(br.name)}</h2>
+<label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" id="be" style="width:22px;height:22px"${c.booking_enabled?' checked':''}> تفعيل الحجز للفرع ده</label>
+<label>الحجز متاح لحد كام يوم قدام</label><input id="bh" type="text" inputmode="numeric" value="${c.horizon_days}">
+<label>أيام الشغل والحد الأقصى للحجوزات في اليوم (سيبه فاضي = من غير حد)</label>
+${DN.map((n,i)=>`<div class="row" style="margin-bottom:6px"><label style="display:flex;gap:8px;align-items:center;margin:0;flex:1;color:inherit"><input type="checkbox" data-w="${i}" style="width:22px;height:22px"${dm.has(i)?' checked':''}>${n}</label><input data-cap="${i}" type="text" inputmode="numeric" placeholder="الحد" style="width:90px" value="${dm.get(i)==null?'':dm.get(i)}"></div>`).join('')}
+<div class="acts"><button class="btn o" data-x>إلغاء</button><button class="btn" data-s>حفظ</button></div>
+<div id="qrb" style="text-align:center;margin-top:14px"></div>`);
+const showQR=()=>{const l=bookLink(br.id);const q=qrcode(0,'M');q.addData(l);q.make();
+$('#qrb').innerHTML=`<div class="s">رابط الحجز لفرع ${esc(br.name)}</div><div style="direction:ltr;word-break:break-all;font-size:12px;margin:6px 0">${esc(l)}</div><div style="width:200px;margin:auto">${q.createSvgTag({cellSize:6,margin:4,scalable:true})}</div><div class="row" style="margin-top:10px"><button class="btn o sm grow" id="cl">نسخ الرابط</button><a class="btn wa sm grow" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('احجز موعدك: '+l)}">💬 مشاركة</a></div>`;
+$('#cl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(l);toast('اتنسخ')}};
+if(cur[0])showQR();
+m.querySelector('[data-x]').onclick=()=>m.remove();
+m.querySelector('[data-s]').onclick=async()=>{const num=v=>{v=String(v).replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,'');return v?parseInt(v,10):null};
+let h=num(m.querySelector('#bh').value)||21;h=Math.min(90,Math.max(1,h));
+const ws=[...m.querySelectorAll('[data-w]:checked')].map(x=>{const i=+x.dataset.w;const cp=num(m.querySelector('[data-cap="'+i+'"]').value);return{branch_id:br.id,weekday:i,daily_cap:cp&&cp>0?cp:null}});
+try{await sb('branches',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{id:br.id,name:br.name,place:br.place||null,booking_enabled:m.querySelector('#be').checked,horizon_days:h}});
+await sb('branch_days?branch_id=eq.'+encodeURIComponent(br.id),{method:'DELETE'});
+if(ws.length)await sb('branch_days',{method:'POST',body:ws});
+toast('اتحفظ');showQR()}catch(e){toast(e.message)}}}
 /* ---------- boot ---------- */
-openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();
+openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();updPend();setInterval(updPend,60000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>{r.update();let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.modal'))location.reload();had=true})}).catch(()=>{})}).catch(e=>{$('#app').textContent='المتصفح لا يدعم التخزين: '+e.message});
 </script>
 </body>
