@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a5a62">
+<title>حجز موعد</title>
+<style>
+:root{--p:#0e7c86;--pd:#0a5a62;--p2:#16a39a;--l:#d6e4e5;--t:#12303a;--m:#5f7b82;--r:#c8453a;--g:#1c8a52}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#eef5f4;color:var(--t)}
+header{background:linear-gradient(135deg,#0a5a62,#0e7c86 55%,#16a39a);color:#fff;padding:18px 16px;font-size:20px;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--l);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--m);margin:12px 0 5px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--l);border-radius:12px;font-size:16px;font-family:inherit}
+textarea{min-height:70px}
+.days{display:flex;flex-wrap:wrap;gap:8px}
+.days button{padding:10px 12px;border:1px solid var(--p);background:#fff;color:var(--p);border-radius:12px;font-size:14px;font-family:inherit}
+.days button.on{background:var(--p);color:#fff}
+.days small{display:block;font-size:11px;opacity:.8}
+.btn{width:100%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:12px;padding:14px;font-size:17px;font-family:inherit;margin-top:14px}
+.btn:disabled{opacity:.5}
+.cons{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.7;margin-top:14px;background:#f2f9f9;border-radius:12px;padding:10px}
+.cons input{width:22px;height:22px;margin-top:3px;flex:none}
+.err{color:var(--r);font-size:14px;margin-top:10px}
+.ok{text-align:center;padding:24px 8px}
+.ok b{font-size:34px;color:var(--g);display:block}
+a.br{display:block;padding:14px;border:1px solid var(--l);border-radius:14px;margin-bottom:8px;color:var(--t);text-decoration:none;background:#fff}
+</style>
+</head>
+<body>
+<header id="h">حجز موعد</header>
+<main id="m"><div class="card">جاري التحميل...</div></main>
+<script>
+"use strict";
+const URL_='https://tvqqrkltuhpndtwsmglj.supabase.co',KEY='sb_publishable_HQb-A1klzEvE_HSS53-Zpg_04FDzN8K';
+const CONSENT='أوافق على حفظ بياناتي (الاسم ورقم التليفون وسبب الزيارة) على خوادم مؤمّنة داخل الاتحاد الأوروبي، واستخدامها فقط لتنظيم موعدي وملفي الطبي في العيادة. لن تُشارك مع أي جهة أخرى، ويمكنني طلب تعديلها أو حذفها في أي وقت بالتواصل مع العيادة. إرسال هذا الطلب لا يعني تأكيد الموعد، وسيتم التواصل معي لتأكيده.';
+const ERR={consent_required:'لازم توافق على الشروط الأول',bad_name:'اكتب الاسم بشكل صحيح',bad_phone:'رقم التليفون غير صحيح',too_long:'النص طويل جدًا',day_unavailable:'اليوم ده اتملى أو مش متاح، اختار يوم تاني',duplicate:'عندك حجز بالفعل في اليوم ده بنفس الرقم',rate_limited:'عملت حجوزات كتير، حاول بعد شوية',busy:'الخدمة مشغولة، حاول بعد شوية'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(n,a){const r=await fetch(URL_+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(a||{})});
+const j=await r.json().catch(()=>null);if(!r.ok){const m=(j&&(j.message||j.hint))||'';const e=new Error(m);e.code=m;throw e}return j}
+const bid=new URLSearchParams(location.search).get('b');
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function dlabel(s){const d=new Date(s+'T12:00:00');return`${DN[d.getDay()]}<small>${d.getDate()}/${d.getMonth()+1}</small>`}
+async function main(){
+const m=$('#m');
+try{
+const brs=await rpc('public_branches');
+if(!brs.length){m.innerHTML='<div class="card">الحجز الإلكتروني غير متاح حاليًا.</div>';return}
+const b=brs.find(x=>x.id===bid);
+if(!b){$('#h').textContent='اختار الفرع';m.innerHTML=brs.map(x=>`<a class="br" href="?b=${encodeURIComponent(x.id)}"><b>${esc(x.name)}</b><div style="color:#5f7b82;font-size:13px">${esc(x.place||'')}</div></a>`).join('');return}
+$('#h').textContent='حجز موعد · '+b.name;
+const days=await rpc('public_open_days',{p_branch:b.id});
+if(!days.length){m.innerHTML='<div class="card">مفيش مواعيد متاحة حاليًا في الفرع ده. حاول لاحقًا.</div>';return}
+let pick=null;
+m.innerHTML=`<div class="card"><label>اختار اليوم</label><div class="days" id="d">${days.map(x=>`<button type="button" data-d="${x.day}">${dlabel(x.day)}</button>`).join('')}</div>
+<label>الاسم</label><input id="n" autocomplete="name" maxlength="100">
+<label>رقم التليفون (واتساب لو أمكن)</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+<label>الشكوى / سبب الزيارة</label><textarea id="c" maxlength="1000"></textarea>
+<label>تفاصيل أو أمراض مزمنة / أدوية (اختياري)</label><textarea id="x" maxlength="3000"></textarea>
+<div class="cons"><input type="checkbox" id="k"><label for="k" style="margin:0;color:inherit">${esc(CONSENT)}</label></div>
+<div class="err" id="e"></div><button class="btn" id="s">إرسال طلب الحجز</button></div>`;
+$('#d').onclick=e=>{const t=e.target.closest('button');if(!t)return;pick=t.dataset.d;document.querySelectorAll('#d button').forEach(x=>x.classList.toggle('on',x===t))};
+$('#s').onclick=async()=>{const er=$('#e');er.textContent='';
+if(!pick){er.textContent='اختار اليوم';return}
+if(!$('#n').value.trim()){er.textContent='اكتب الاسم';return}
+if(!$('#p').value.trim()){er.textContent='اكتب رقم التليفون';return}
+if(!$('#k').checked){er.textContent=ERR.consent_required;return}
+$('#s').disabled=true;
+try{const ref=await rpc('create_booking',{p_branch:b.id,p_day:pick,p_name:$('#n').value,p_phone:$('#p').value,p_complaint:$('#c').value,p_details:$('#x').value,p_consent:true});
+m.innerHTML=`<div class="card ok"><b>✓</b><h2>تم استلام طلبك</h2><p>رقم الطلب: <b style="display:inline;font-size:20px;color:#12303a">${esc(ref)}</b></p><p style="color:#5f7b82">الطلب مش مؤكد لحد ما العيادة توافق عليه. هيتم التواصل معاك على الرقم اللي كتبته لتأكيد الموعد.</p></div>`}
+catch(e){er.textContent=ERR[e.code]||'حصل خطأ، حاول تاني';$('#s').disabled=false}};
+}catch(e){m.innerHTML='<div class="card">مفيش اتصال بالإنترنت أو الخدمة غير متاحة. حاول تاني.</div>'}}
+main();
+</script>
+</body>
+</html>
