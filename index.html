@@ -257,18 +257,26 @@ app.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>confirmDel('حذف ا�
 fab(()=>{if(!branches.length){toast('ضيف فرع الأول');return}form('حركة جديدة',[{k:'type',l:'النوع',t:'sel',o:[['out','مصروف'],['in','دخل']]},{k:'cat',l:'البند',t:'sel',o:EXP.concat(['دخل آخر'])},{k:'amount',l:'المبلغ',t:'number'},{k:'date',l:'التاريخ',t:'date'},{k:'branch',l:'الفرع',t:'sel',o:branches.map(b=>[b.id,b.name])},{k:'note',l:'ملاحظة'}],{type:'out',date:today(),branch:BR!=='all'?BR:branches[0].id},async o=>{if(!o.amount)return;await put('txns',{id:uid(),...o});render()})})}
 /* ---------- more: branches, backup ---------- */
 function blobToDataURL(b){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-async function exportAll(withFiles){const o={app:'clinic',v:1,at:new Date().toISOString()};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function exportAll(withFiles){const pw=prompt('اختار كلمة سر للنسخة (6 حروف على الأقل). هتحتاجها عند الاسترجاع، ومفيش طريقة لاسترجاعها لو نسيتها.');if(pw===null)return;if(pw.length<6){toast('كلمة السر قصيرة');return}
+const o={app:'clinic',v:1,at:new Date().toISOString()};
 for(const s of STORES){if(s==='files'&&!withFiles)continue;o[s]=await all(s)}
 if(withFiles)for(const f of o.files){f.blob=await blobToDataURL(f.blob)}
-const b=new Blob([JSON.stringify(o)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='clinic-backup-'+today()+(withFiles?'-full':'')+'.json';document.body.appendChild(a);a.click();a.remove();localStorage.setItem('lastBackup',today());toast('تم تصدير النسخة')}
-async function importAll(file){const o=JSON.parse(await file.text());if(o.app!=='clinic')throw new Error('ملف غير صحيح');
+const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await deriveKey(pw,salt);
+const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o))));
+const b=new Blob([JSON.stringify({app:'clinic-enc',v:1,salt:b64(salt),iv:b64(iv),data:b64(ct)})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='clinic-backup-'+today()+(withFiles?'-full':'')+'.enc.json';document.body.appendChild(a);a.click();a.remove();localStorage.setItem('lastBackup',today());toast('تم تصدير نسخة مشفّرة')}
+async function importAll(file){let o=JSON.parse(await file.text());
+if(o.app==='clinic-enc'){const pw=prompt('كلمة سر النسخة');if(pw===null)throw new Error('اتلغى');try{const k=await deriveKey(pw,unb64(o.salt));o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},k,unb64(o.data))))}catch(e){throw new Error('كلمة السر غلط أو الملف تالف')}}
+if(o.app!=='clinic')throw new Error('ملف غير صحيح');
 for(const s of STORES){for(const r of o[s]||[]){if(s==='files'&&typeof r.blob==='string')r.blob=await (await fetch(r.blob)).blob();if(s==='files'&&!(r.blob instanceof Blob))continue;await put(s,r)}}toast('تم الاستيراد')}
 async function vMore(app){const lb=localStorage.getItem('lastBackup');
 app.innerHTML=`<h2 style="margin-top:0">الفروع (${branches.length})</h2>${branches.map(b=>`<div class="item"><div class="grow"><div class="n">${esc(b.name)}</div><div class="s">${esc(b.place||'')}</div></div><button class="btn o sm" data-bk="${b.id}">🗓 حجز</button><button class="btn o sm" data-eb="${b.id}">✎</button></div>`).join('')}<button class="btn" id="nb">+ فرع جديد</button>
-<h2>النسخ الاحتياطي</h2><div class="card"><p class="s">البيانات محفوظة على الجهاز ده بس. خد نسخة احتياطية بشكل دوري وابعتها لنفسك (واتساب / درايف). آخر نسخة: ${lb||'لسه'}</p>
+<h2>النسخ الاحتياطي</h2><div class="card"><p class="s">البيانات محفوظة على الجهاز ده بس. خد نسخة احتياطية مشفّرة بكلمة سر بشكل دوري، وخزّنها على جهاز أو فلاشة مؤمّنة. متبعتهاش على واتساب أو إيميل أو درايف عادي، لأنها بيانات مرضى. آخر نسخة: ${lb||'لسه'}</p>
 <div class="row" style="flex-wrap:wrap"><button class="btn" id="e1">نسخة كاملة (مع الصور)</button><button class="btn o" id="e2">بدون صور (خفيفة)</button></div>
 <label>استرجاع من نسخة</label><input type="file" id="imp" accept=".json,application/json"></div>
-<div class="s" style="text-align:center">لنقل البيانات من تليفون لتابلت: خد نسخة كاملة، ابعتها، واسترجعها على الجهاز التاني.</div>`;
+<div class="s" style="text-align:center">لنقل البيانات من تليفون لتابلت: خد نسخة كاملة (مشفّرة)، انقلها بكابل أو فلاشة، واسترجعها على الجهاز التاني بنفس كلمة السر.</div>`;
 const F=[{k:'name',l:'اسم الفرع / العيادة',req:1},{k:'place',l:'المحافظة / العنوان'}];
 $('#nb').onclick=()=>form('فرع جديد',F,{},async o=>{await put('branches',{id:uid(),...o});render()});
 app.querySelectorAll('[data-eb]').forEach(b=>b.onclick=()=>{const x=branches.find(y=>y.id===b.dataset.eb);form('تعديل فرع',F,x,async o=>{await put('branches',{...x,...o});render()})});
