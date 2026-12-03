@@ -59,7 +59,6 @@ m.innerHTML=`<div class="card"><label>اختار اليوم</label><div class="d
 <label>الاسم</label><input id="n" autocomplete="name" maxlength="100">
 <label>رقم التليفون (واتساب لو أمكن)</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
 <label>الشكوى / سبب الزيارة</label><textarea id="c" maxlength="1000"></textarea>
-<label>تفاصيل أو أمراض مزمنة / أدوية (اختياري)</label><textarea id="x" maxlength="3000"></textarea>
 <div class="cons"><input type="checkbox" id="k"><label for="k" style="margin:0;color:inherit">${esc(CONSENT)}</label></div>
 <div class="err" id="e"></div><button class="btn" id="s">إرسال طلب الحجز</button></div>`;
 $('#d').onclick=e=>{const t=e.target.closest('button');if(!t)return;pick=t.dataset.d;document.querySelectorAll('#d button').forEach(x=>x.classList.toggle('on',x===t))};
@@ -69,7 +68,7 @@ if(!$('#n').value.trim()){er.textContent='اكتب الاسم';return}
 if(!$('#p').value.trim()){er.textContent='اكتب رقم التليفون';return}
 if(!$('#k').checked){er.textContent=ERR.consent_required;return}
 $('#s').disabled=true;
-try{const ref=await rpc('create_booking',{p_branch:b.id,p_day:pick,p_name:$('#n').value,p_phone:$('#p').value,p_complaint:$('#c').value,p_details:$('#x').value,p_consent:true});
+try{const ref=await rpc('create_booking',{p_branch:b.id,p_day:pick,p_name:$('#n').value,p_phone:$('#p').value,p_complaint:$('#c').value,p_details:'',p_consent:true});
 m.innerHTML=`<div class="card ok"><b>✓</b><h2>تم استلام طلبك</h2><p>رقم الطلب: <b style="display:inline;font-size:20px;color:#12303a">${esc(ref)}</b></p><p style="color:#5f7b82">الطلب مش مؤكد لحد ما العيادة توافق عليه. هيتم التواصل معاك على الرقم اللي كتبته لتأكيد الموعد.</p></div>`}
 catch(e){er.textContent=ERR[e.code]||'حصل خطأ، حاول تاني';$('#s').disabled=false}};
 }catch(e){m.innerHTML='<div class="card">مفيش اتصال بالإنترنت أو الخدمة غير متاحة. حاول تاني.</div>'}}
