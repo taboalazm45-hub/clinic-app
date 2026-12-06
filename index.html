@@ -292,9 +292,9 @@ app.querySelectorAll('figure[data-f]').forEach(fg=>fg.onclick=()=>viewFile(mf.fi
 function fillSummary(v){const a=[];if(v.fillClass)a.push('Class '+v.fillClass+(v.fillClassII?' '+v.fillClassII:''));if(v.fillMat)a.push(v.fillMat);
 if(v.fillVisits==='2')a.push(v.fillStage==='2'?'الزيارة التانية: حشو':'الزيارة الأولى: فتح وتحضير');else if(v.fillVisits==='1')a.push('زيارة واحدة');return a.join(' · ')}
 function readFill(el){if(!el||el.style.display==='none')return {};
-const g=(sel,at)=>{const b=el.querySelector(sel+' .pill.on');return b?b.dataset[at]:''};
-const vis=g('#fv','v')||'1';const cls=g('#fc','c');
-return {fillVisits:vis,fillStage:vis==='2'?(g('#fs','s')||'1'):'',fillMat:g('#fm','m'),fillClass:cls,fillClassII:cls==='II'?(g('#f2','x')||''):'',note:(el.querySelector('#fnote')?el.querySelector('#fnote').value:'').trim()}}
+const g=sel=>{const b=el.querySelector(sel+' .pill.on');return b?b.dataset.v:''};
+const vis=g('#fv')||'1';const cls=g('#fc');
+return {fillVisits:vis,fillStage:vis==='2'?(g('#fs')||'1'):'',fillMat:g('#fm'),fillClass:cls,fillClassII:cls==='II'?(g('#f2')||''):'',note:(el.querySelector('#fnote')?el.querySelector('#fnote').value:'').trim()}}
 function fillPanel(el,init){init=init||{};
 const psel=document.querySelector('#f_proc');const on=psel&&/^حشو/.test(psel.value);
 el.style.display=on?'':'none';if(!on)return;
