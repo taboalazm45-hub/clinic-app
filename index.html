@@ -302,12 +302,18 @@ const ENDO_POSTS=['بلا بوست','Yellow','Red','Blue','Black'];
 function sizeOpts(sel,groups){return '<option value="">—</option>'+(groups||ENDO_SIZES).map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(x=>'<option'+(String(sel)===x?' selected':'')+'>'+x+'</option>').join('')+'</optgroup>').join('')}
 const STAGE_AR=['الأولى','التانية','التالتة'];
 const isFillProc=p=>/^حشو/.test(p||''),isEndoProc=p=>/^علاج عصب/.test(p||'');
+const FILL_MATS=['Composite','Glass ionomer','Amalgam'];
+function matClassHTML(mat,cls,cls2,label){const pill=(k,v,on,txt)=>`<button type="button" class="pill${on?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
+return `<div class="s" style="margin:10px 0 6px">${label||'مادة الحشو'}</div><div class="chk" id="fm">${FILL_MATS.map(x=>pill('m',x,mat===x,x)).join('')}</div>
+<div class="s" style="margin:10px 0 6px">الكلاس</div><div class="chk" id="fc">${['I','II','III','IV','V'].map(x=>pill('c',x,cls===x,'Class '+x)).join('')}</div>
+${cls==='II'?`<div class="s" style="margin:10px 0 6px">Class II</div><div class="chk" id="f2">${['Mesial','Distal','MOD'].map(x=>pill('x',x,cls2===x,x)).join('')}</div>`:''}`}
 function fillSummary(v){const a=[];if(v.fillClass)a.push('Class '+v.fillClass+(v.fillClassII?' '+v.fillClassII:''));if(v.fillMat)a.push(v.fillMat);
 if(v.fillVisits==='2')a.push(v.fillStage==='2'?'الزيارة التانية: حشو':'الزيارة الأولى: فتح وتحضير');else if(v.fillVisits==='1')a.push('زيارة واحدة');return a.join(' · ')}
 function endoSummary(v){const a=[];const e=v.endo||{};const ks=Object.keys(e);const st=+v.endoStage||1;const multi=+v.endoStages>1;
 ks.forEach(k=>{const d=e[k]||{};const cs=d.canals||[];const parts=cs.map(c=>{const b=[c.name||'قناة'];if(c.wl)b.push('WL '+c.wl);if(c.file)b.push('file '+c.file);if(c.gp)b.push('GP '+c.gp);if(c.ref)b.push('ref '+c.ref);return b.join(' ')});
 if(parts.length&&(!multi||st===2))a.push(teethLabel(k)+': '+parts.join(' + '));
-if(d.post&&d.post!=='بلا بوست')a.push(teethLabel(k)+' بوست '+d.post)});
+if(d.post&&d.post!=='بلا بوست')a.push(teethLabel(k)+' بوست '+d.post);
+if((!multi||st===3)&&(d.mat||d.cls))a.push(teethLabel(k)+' '+[d.mat,d.cls?('Class '+d.cls+(d.cls2?' '+d.cls2:'')):''].filter(Boolean).join(' · '))});
 if(multi)a.push('الزيارة '+(STAGE_AR[st-1]||'')+' من ٣');else if(!a.length)a.push('زيارة واحدة');
 return a.join(' · ')}
 function nextStepLabel(v){if(isFillProc(v.proc))return 'الزيارة التانية (حشو)';
@@ -318,7 +324,7 @@ const vis=g('#fv')||'1';const cls=g('#fc');
 return {fillVisits:vis,fillStage:vis==='2'?(g('#fs')||'1'):'',fillMat:g('#fm'),fillClass:cls,fillClassII:cls==='II'?(g('#f2')||''):'',note:(el.querySelector('#fnote')?el.querySelector('#fnote').value:'').trim()}}
 function readEndo(el){const more=el.querySelector('.pill[data-k="more"].on');const stage=el.querySelector('.pill[data-k="stage"].on');
 let endo={};try{endo=JSON.parse(el.dataset.v||'{}')}catch(e){endo={}}
-const clean={};Object.keys(endo).forEach(k=>{const d=endo[k]||{};const cans=(d.canals||[]).filter(c=>c&&(c.name||c.wl||c.ref||c.file||c.gp));if(cans.length||(d.post&&d.post!=='بلا بوست'))clean[k]={canals:cans,post:d.post||''}});
+const clean={};Object.keys(endo).forEach(k=>{const d=endo[k]||{};const cans=(d.canals||[]).filter(c=>c&&(c.name||c.wl||c.ref||c.file||c.gp));if(cans.length||(d.post&&d.post!=='بلا بوست')||d.mat||d.cls)clean[k]={canals:cans,post:d.post||'',mat:d.mat||'',cls:d.cls||'',cls2:d.cls2||''}});
 const more1=!!(more&&more.dataset.v==='1');const stg=more1?((stage&&stage.dataset.v)||'1'):'1';
 const nt=el.querySelector('#fnote');
 return {endoStages:more1?'3':'1',endoStage:stg,endo:clean,note:(nt?nt.value:'').trim()}}
@@ -338,11 +344,7 @@ el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div class="s" style="margin-bottom:6px">هتعمله في زيارة واحدة ولا زيارتين؟</div>
 <div class="chk" id="fv">${pill('v','1',st.visits,'زيارة واحدة')}${pill('v','2',st.visits,'زيارتين')}</div>
 ${st.visits==='2'?`<div class="s" style="margin:10px 0 6px">الزيارة الحالية</div><div class="chk" id="fs">${pill('s','1',st.stage,'الأولى: فتح وتحضير')}${pill('s','2',st.stage,'التانية: حشو')}</div>`:''}
-<div class="s" style="margin:10px 0 6px">مادة الحشو</div>
-<div class="chk" id="fm">${['Composite','Glass ionomer','Amalgam'].map(x=>pill('m',x,st.mat,x)).join('')}</div>
-<div class="s" style="margin:10px 0 6px">الكلاس</div>
-<div class="chk" id="fc">${['I','II','III','IV','V'].map(x=>pill('c',x,st.cls,'Class '+x)).join('')}</div>
-${st.cls==='II'?`<div class="s" style="margin:10px 0 6px">Class II</div><div class="chk" id="f2">${['Mesial','Distal','MOD'].map(x=>pill('x',x,st.cls2,x)).join('')}</div>`:''}
+${matClassHTML(st.mat,st.cls,st.cls2)}
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
 el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{
@@ -377,7 +379,8 @@ else{const d=st.endo[cur]||(st.endo[cur]={canals:[],post:''});const list=canalsF
 <label>Gutta percha obturation size</label><select data-c="${i}" data-f="gp">${sizeOpts(r.gp,ENDO_GP_SIZES)}</select></div>`).join('');
   can=`${rows}<button type="button" class="btn o sm" id="ecadd" style="margin-top:6px">+ قناة</button>`}
  let post='';
- if(showPost){post=`<label style="margin-top:12px">Fiber post · ${esc(teethLabel(cur))}</label><select id="epost">${ENDO_POSTS.map(x=>`<option${d.post===x?' selected':''}>${x}</option>`).join('')}</select>`}
+ if(showPost){if(d.mat===undefined)d.mat='Composite';if(d.cls===undefined)d.cls='I';
+  post=`<label style="margin-top:12px">Fiber post · ${esc(teethLabel(cur))}</label><select id="epost">${ENDO_POSTS.map(x=>`<option${d.post===x?' selected':''}>${x}</option>`).join('')}</select>`+matClassHTML(d.mat,d.cls,d.cls2||'','نوع مادة التقفيل')}
  body=`${chips}${showCanals?`<div class="s" style="margin:6px 0">بيانات القنوات${multi?' (تنظيف وتقفيل الجذور)':''}</div>${can}`:''}${showPost&&!showCanals?'<div class="s" style="margin:6px 0">تقفيل الضرس</div>':''}${post}`}
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div style="font-weight:700;font-size:14px;margin-bottom:8px">علاج جذور (علاج عصب / حشو عصب)</div>
@@ -388,7 +391,9 @@ ${(multi&&stage===1)?`<div class="s" style="margin:10px 0;color:#8a6d1f">الز�
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
 el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{keepNote();
-if(b.dataset.k==='more')st.more=b.dataset.v;else if(b.dataset.k==='stage')st.stage=b.dataset.v;else if(b.dataset.t)act=b.dataset.t;
+const k=b.dataset.k;
+if(k==='more')st.more=b.dataset.v;else if(k==='stage')st.stage=b.dataset.v;else if(b.dataset.t)act=b.dataset.t;
+else if(k==='m'||k==='c'||k==='x'){const d=st.endo[act];if(d){if(k==='m')d.mat=b.dataset.v;else if(k==='c'){d.cls=b.dataset.v;if(d.cls!=='II')d.cls2=''}else d.cls2=b.dataset.v;sync()}}
 draw()});
 el.querySelectorAll('[data-c]').forEach(inp=>{const i=+inp.dataset.c,f=inp.dataset.f;
 inp.oninput=inp.onchange=()=>{const d=st.endo[act];if(d&&d.canals[i]){d.canals[i][f]=inp.value;sync()}}});
