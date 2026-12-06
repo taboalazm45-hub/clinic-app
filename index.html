@@ -67,7 +67,6 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .tq{padding:6px 5px 8px}
 .tq.ul,.tq.ll{border-left:1.5px solid var(--p)}
 .tq.ur,.tq.ul{border-bottom:1.5px solid var(--p)}
-.ql{display:block;font-size:9px;color:var(--m);text-align:center;margin-bottom:4px}
 .tr{display:flex;gap:2px}
 .tt{flex:1;min-width:0;background:#fff;border:1px solid var(--l);border-radius:6px;padding:9px 0;font-family:inherit;font-size:11px;line-height:1;color:var(--t)}
 .tt.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
@@ -171,7 +170,7 @@ const sum=()=>{el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel')
 const draw=()=>{
 const g=mode==='perm'?PERM:PRIM;
 const cell=(q,t)=>{const code=q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
-const blk=q=>`<div class="tq ${q.toLowerCase()}"><span class="ql">${QN[q]}</span><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
+const blk=q=>`<div class="tq ${q.toLowerCase()}"><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
 el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UL')}${blk('UR')}${blk('LL')}${blk('LR')}</div><div class="tsel"></div><div class="tprocs"></div>`;
 el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
 el.querySelectorAll('.tt').forEach(b=>b.onclick=()=>{const c=b.dataset.t;if(sel.has(c))sel.delete(c);else sel.add(c);b.classList.toggle('on');sum()});
