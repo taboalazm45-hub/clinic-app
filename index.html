@@ -257,7 +257,10 @@ h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
 if(tab==='visits'){const cors={};mv.forEach(v=>{if(v.courseId){(cors[v.courseId]=cors[v.courseId]||[]).push(v)}});
-openC=Object.keys(cors).map(k=>{const a=cors[k];if(a.some(v=>v.courseDone))return null;const f=a.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')))[0];return {id:k,v:f}}).filter(Boolean);
+openC=Object.keys(cors).map(k=>{const a=cors[k];if(a.some(v=>v.courseDone))return null;
+const stageOf=x=>+((x.crownStage||x.endoStage||x.fillStage)||1);
+const srt=a.slice().sort((x,y)=>{const d=String(x.date||'').localeCompare(String(y.date||''));return d!==0?d:stageOf(x)-stageOf(y)});
+const f=srt[srt.length-1];return {id:k,v:f}}).filter(Boolean);
 crownOpen=mv.filter(v=>v.crownCourseId&&!mv.some(x=>x.courseId===v.crownCourseId&&x.courseDone)).map(v=>({id:v.crownCourseId,v}));
 h+=openC.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>${esc(c.v.proc)} — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(isEndoProc(c.v.proc)?endoSummary(c.v):isCrownProc(c.v.proc)?crownSummary(c.v):fillSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: ${esc(nextStepLabel(c.v))} — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" style="margin-top:8px">تسجيل ${esc(nextStepLabel(c.v))}</button></div>`).join('');
 h+=crownOpen.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>التركيبات — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(crownSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: ${esc(nextStepLabel(c.v))} — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" data-kind="crown" style="margin-top:8px">تسجيل ${esc(nextStepLabel(c.v))}</button></div>`).join('');
