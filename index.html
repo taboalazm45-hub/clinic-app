@@ -45,6 +45,9 @@ textarea{min-height:80px}
 label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .chk{display:flex;flex-wrap:wrap;gap:6px}
 .chk label{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--l);border-radius:20px;color:var(--t);font-size:14px;background:#fff}
+.pill{background:#fff;border:1px solid var(--l);color:var(--t);border-radius:20px;padding:7px 12px;font-family:inherit;font-size:13px}
+.pill.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
+.note-imp{margin-top:6px;background:#fff6e0;border:1px solid #f2b84b;border-radius:10px;padding:8px 10px;font-size:13px}
 .chk input{width:auto}
 .tabs{display:flex;gap:6px;margin:10px 0;overflow:auto}
 .tabs a{padding:8px 15px;border-radius:20px;background:var(--c);border:1px solid var(--l);color:var(--t);text-decoration:none;white-space:nowrap;font-size:14px}
@@ -123,7 +126,7 @@ let branches=[];
 const fno=(p,c)=>p.fileNo?`<span class="fno ${c||''}"><span><small>ملف</small>${esc(p.fileNo)}</span></span>`:`<span class="fno none ${c||''}">—</span>`;
 const bname=id=>(branches.find(b=>b.id===id)||{}).name||'—';
 const inBr=x=>BR==='all'||x.branch===BR;
-const PROCS=['كشف','استشارة','حشو','علاج عصب','خلع عادي','خلع جراحي (ضرس عقل)','زراعة أسنان','رفع جيب (Sinus Lift)','تطعيم عظمي','تنظيف جير','تركيبات','جراحة فكين','خياطة جروح الوجه','خزعة','تجبير كسر الفك','متابعة','أخرى'];
+const PROCS=['كشف','استشارة','حشو عادي','علاج عصب','خلع عادي','خلع جراحي (ضرس عقل)','زراعة أسنان','رفع جيب (Sinus Lift)','تطعيم عظمي','تنظيف جير','تركيبات','جراحة فكين','خياطة جروح الوجه','خزعة','تجبير كسر الفك','متابعة','أخرى'];
 const MED=['سكر','ضغط','قلب','سيولة / أسبرين','اضطراب نزيف','حساسية بنسلين','حساسية أدوية أخرى','ربو','كبد','كلى','حمل / رضاعة','تدخين','أمراض معدية'];
 const FTYPES=['صورة كلينيكال (قبل)','صورة كلينيكال (بعد)','داخل الفم','Periapical','Panorama','CT / CBCT','Cephalometric','تحليل / تقرير','أخرى'];
 const EXP=['إيجار','مرتبات','مستلزمات','معمل','مواصلات','أدوات','أخرى'];
@@ -132,18 +135,20 @@ function modal(html){const m=document.createElement('div');m.className='modal';m
 m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
 function field(f,v){v=v==null?'':v;const id='f_'+f.k;let h='';
 if(f.t==='area')h=`<textarea id="${id}">${esc(v)}</textarea>`;
-else if(f.t==='sel')h=`<select id="${id}">${f.o.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
+else if(f.t==='sel'){const opts=f.o.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`});const has=f.o.some(o=>{const a=Array.isArray(o)?o[0]:o;return String(a)===String(v)});if(v&&!has)opts.unshift(`<option value="${esc(v)}" selected>${esc(v)}</option>`);h=`<select id="${id}">${opts.join('')}</select>`}
 else if(f.t==='chk'){const s=new Set(v||[]);h=`<div class="chk" id="${id}">${f.o.map(o=>`<label><input type="checkbox" value="${esc(o)}"${s.has(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
 else if(f.t==='num')h=`<input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(v)}">`;
 else if(f.t==='teeth')h=`<div class="tc" id="${id}" data-v="${esc(v)}"></div>`;
+else if(f.t==='fill')h=`<div class="fillp" id="${id}"></div>`;
 else h=`<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.t==='number'?' inputmode="decimal" step="any"':''}>`;
-return`<label for="${id}">${esc(f.l)}</label>`+h}
+return(f.l?`<label for="${id}">${esc(f.l)}</label>`:'')+h}
 function form(title,fields,vals,save,extra){vals=vals||{};
 const m=modal(`<h2 style="margin-top:0">${esc(title)}</h2>`+fields.map(f=>field(f,vals[f.k])).join('')+`<div class="acts"><button class="btn o" data-x>إلغاء</button><button class="btn" data-s>حفظ</button></div>`+(extra||''));
 m.querySelector('[data-x]').onclick=()=>m.remove();
 m.querySelectorAll('.tc').forEach(c=>toothChart(c,vals.toothProcs));
+const fp=m.querySelector('.fillp');if(fp){fillPanel(fp,vals);const psel=m.querySelector('#f_proc');if(psel)psel.onchange=()=>fillPanel(fp,Object.assign({},vals,readFill(fp)))}
 m.querySelector('[data-s]').onclick=async()=>{const o={};for(const f of fields){const e=m.querySelector('#f_'+f.k);
-if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='teeth'){o[f.k]=(e.dataset.v||'').trim();const pm={};e.querySelectorAll('.tp').forEach(s=>{pm[s.dataset.t]=s.value});o.toothProcs=pm;}else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
+if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='teeth'){o[f.k]=(e.dataset.v||'').trim();const pm={};e.querySelectorAll('.tp').forEach(s=>{pm[s.dataset.t]=s.value});o.toothProcs=pm;}else if(f.t==='fill'){Object.assign(o,readFill(e))}else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
 if(fields[0].req&&!o[fields[0].k]){toast('الاسم مطلوب');return}
 try{await save(o)}catch(e){toast(e.message);return}m.remove()};return m}
 function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><button class="btn o" data-x>لا</button><button class="btn d" data-s>حذف</button></div>`);
@@ -252,7 +257,7 @@ h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
 if(tab==='visits'){if(p.oldVisits===undefined)h+=`<div class="card"><b>هل يوجد زيارات قديمة؟</b><div class="s" style="margin-top:4px">لو عنده زيارات من قبل في ملف ورقي أو فرع قديم، تقدر تسجلها بتاريخها.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ovyes" style="flex:1">نعم</button><button class="btn o" id="ovno" style="flex:1">لا</button></div></div>`;
-h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
+h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}${(v.fillVisits||v.fillClass||v.fillMat)?`<div class="s" style="margin-top:6px">${esc(fillSummary(v))}</div>`:''}${v.note?`<div class="note-imp"><b>ملاحظة مهمة: </b>${esc(v.note)}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
 h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="nv" style="flex:1">+ زيارة جديدة</button><a class="btn o" href="#/p/'+id+'/old" style="flex:1;text-decoration:none;text-align:center">+ زيارة قديمة</a></div>'}
 if(tab==='old'){h+=`<div class="card"><div class="row"><b class="grow">زيارات قديمة · ${esc(p.name)}</b><a class="btn o sm" href="#/p/${id}/visits" style="text-decoration:none">رجوع للزيارات</a></div><div class="s" style="margin-top:6px">سجّل زيارة واحدة كل مرة بتاريخها القديم. بتتحفظ في نفس ملف المريض وبتظهر في سجل الزيارات بالترتيب.</div></div>
 <div class="card"><label for="ov_date">تاريخ الزيارة</label><input id="ov_date" type="date"><label for="ov_proc">الإجراء</label><select id="ov_proc">${PROCS.map(x=>`<option>${esc(x)}</option>`).join('')}</select><label>الأسنان (اختار من المخطط)</label><div class="tc" id="ov_teeth" data-v=""></div><label for="ov_details">تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)</label><textarea id="ov_details"></textarea><label for="ov_fee">الأتعاب</label><input id="ov_fee" type="number" inputmode="decimal" step="any"><label for="ov_next">موعد المتابعة (اختياري)</label><input id="ov_next" type="date"><button class="btn" id="ov_save" style="width:100%;margin-top:12px">حفظ الزيارة</button></div>
@@ -278,7 +283,37 @@ B('#nf',()=>fileForm(p));
 B('#np',()=>form('تسجيل دفعة',[{k:'amount',l:'المبلغ',t:'number'},{k:'date',l:'التاريخ',t:'date'},{k:'note',l:'ملاحظة'}],{date:today()},async o=>{if(!o.amount)return;await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:id,branch:p.branch,...o});render()}));
 app.querySelectorAll('img[data-b]').forEach(async im=>{const f=mf.find(x=>x.id===im.dataset.b);if(f.mime.startsWith('image/'))im.src=URL.createObjectURL(f.blob);else{im.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="130" height="110"><rect width="130" height="110" fill="#334"/><text x="65" y="60" fill="#fff" font-size="16" text-anchor="middle">ملف</text></svg>')}});
 app.querySelectorAll('figure[data-f]').forEach(fg=>fg.onclick=()=>viewFile(mf.find(x=>x.id===fg.dataset.f)))}
-function visitForm(p,v){const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
+/* ---------- filling procedure panel ---------- */
+function fillSummary(v){const a=[];if(v.fillClass)a.push('Class '+v.fillClass+(v.fillClassII?' '+v.fillClassII:''));if(v.fillMat)a.push(v.fillMat);
+if(v.fillVisits==='2')a.push(v.fillStage==='2'?'الزيارة التانية: حشو':'الزيارة الأولى: فتح وتحضير');else if(v.fillVisits==='1')a.push('زيارة واحدة');return a.join(' · ')}
+function readFill(el){if(!el||el.style.display==='none')return {};
+const g=(sel,at)=>{const b=el.querySelector(sel+' .pill.on');return b?b.dataset[at]:''};
+const vis=g('#fv','v')||'1';const cls=g('#fc','c');
+return {fillVisits:vis,fillStage:vis==='2'?(g('#fs','s')||'1'):'',fillMat:g('#fm','m'),fillClass:cls,fillClassII:cls==='II'?(g('#f2','x')||''):'',note:(el.querySelector('#fnote')?el.querySelector('#fnote').value:'').trim()}}
+function fillPanel(el,init){init=init||{};
+const psel=document.querySelector('#f_proc');const on=psel&&/^حشو/.test(psel.value);
+el.style.display=on?'':'none';if(!on)return;
+const st={visits:init.fillVisits||'1',stage:init.fillStage||'1',mat:init.fillMat||'Composite',cls:init.fillClass||'I',cls2:init.fillClassII||'',note:init.note||''};
+const draw=()=>{
+const pill=(g,at,val,txt)=>`<button type="button" class="pill${val===at?' on':''}" data-k="${g}" data-v="${at}">${txt}</button>`;
+el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
+<div style="font-weight:700;font-size:14px;margin-bottom:8px">حشو عادي</div>
+<div class="s" style="margin-bottom:6px">هتعمله في زيارة واحدة ولا زيارتين؟</div>
+<div class="chk" id="fv">${pill('v','1',st.visits,'زيارة واحدة')}${pill('v','2',st.visits,'زيارتين')}</div>
+${st.visits==='2'?`<div class="s" style="margin:10px 0 6px">الزيارة الحالية</div><div class="chk" id="fs">${pill('s','1',st.stage,'الأولى: فتح وتحضير')}${pill('s','2',st.stage,'التانية: حشو')}</div>`:''}
+<div class="s" style="margin:10px 0 6px">مادة الحشو</div>
+<div class="chk" id="fm">${['Composite','Glass ionomer','Amalgam'].map(x=>pill('m',x,st.mat,x)).join('')}</div>
+<div class="s" style="margin:10px 0 6px">الكلاس</div>
+<div class="chk" id="fc">${['I','II','III','IV','V'].map(x=>pill('c',x,st.cls,'Class '+x)).join('')}</div>
+${st.cls==='II'?`<div class="s" style="margin:10px 0 6px">Class II</div><div class="chk" id="f2">${['Mesial','Distal','MOD'].map(x=>pill('x',x,st.cls2,x)).join('')}</div>`:''}
+<label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
+<textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
+el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{
+const t=el.querySelector('#fnote');if(t)st.note=t.value;
+const k=b.dataset.k;if(k==='v')st.visits=b.dataset.v;else if(k==='s')st.stage=b.dataset.v;else if(k==='m')st.mat=b.dataset.v;else if(k==='c')st.cls=b.dataset.v;else if(k==='x')st.cls2=b.dataset.v;
+draw()})};
+draw()}
+function visitForm(p,v){const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'fill',l:'',t:'fill'},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
 if(!v)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
 form(v?'تعديل زيارة':'زيارة جديدة',F,v||{date:today(),proc:PROCS[0]},async o=>{
 const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};await put('visits',r);
