@@ -260,7 +260,7 @@ if(tab==='visits'){const cors={};mv.forEach(v=>{if(v.courseId){(cors[v.courseId]
 openC=Object.keys(cors).map(k=>{const a=cors[k];if(a.some(v=>v.courseDone))return null;const f=a.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')))[0];return {id:k,v:f}}).filter(Boolean);
 crownOpen=mv.filter(v=>v.crownCourseId&&!mv.some(x=>x.courseId===v.crownCourseId&&x.courseDone)).map(v=>({id:v.crownCourseId,v}));
 h+=openC.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>${esc(c.v.proc)} — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(isEndoProc(c.v.proc)?endoSummary(c.v):isCrownProc(c.v.proc)?crownSummary(c.v):fillSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: ${esc(nextStepLabel(c.v))} — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" style="margin-top:8px">تسجيل ${esc(nextStepLabel(c.v))}</button></div>`).join('');
-h+=crownOpen.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>التركيبات — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(crownSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: الزيارة التانية (التركيب) — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" data-kind="crown" style="margin-top:8px">تسجيل الزيارة التانية (التركيب)</button></div>`).join('');
+h+=crownOpen.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>التركيبات — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(crownSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: ${esc(nextStepLabel(c.v))} — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" data-kind="crown" style="margin-top:8px">تسجيل ${esc(nextStepLabel(c.v))}</button></div>`).join('');
 if(p.oldVisits===undefined)h+=`<div class="card"><b>هل يوجد زيارات قديمة؟</b><div class="s" style="margin-top:4px">لو عنده زيارات من قبل في ملف ورقي أو فرع قديم، تقدر تسجلها بتاريخها.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ovyes" style="flex:1">نعم</button><button class="btn o" id="ovno" style="flex:1">لا</button></div></div>`;
 h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}${(v.endoStages)?`<div class="s" style="margin-top:6px">${esc(endoSummary(v))}</div>`:((v.fillVisits||v.fillClass||v.fillMat)?`<div class="s" style="margin-top:6px">${esc(fillSummary(v))}</div>`:'')}${(v.crown&&Object.keys(v.crown).length)?`<div class="s" style="margin-top:6px">${esc(crownSummary(v))}</div>`:''}${v.note?`<div class="note-imp"><b>ملاحظة مهمة: </b>${esc(v.note)}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
 h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="nv" style="flex:1">+ زيارة جديدة</button><a class="btn o" href="#/p/'+id+'/old" style="flex:1;text-decoration:none;text-align:center">+ زيارة قديمة</a></div>'}
@@ -284,8 +284,8 @@ B('#ed',()=>patientForm(p));
 B('#dl',()=>confirmDel('هيتم حذف المريض وكل زياراته وصوره. متأكد؟',async()=>{for(const v of vis.filter(v=>v.patient===id))await del('visits',v.id);for(const f of mf)await del('files',f.id);for(const t of mt)await del('txns',t.id);await del('patients',id);location.hash='#/patients'}));
 B('#nv',()=>visitForm(p));
 app.querySelectorAll('[data-cont]').forEach(b=>b.onclick=()=>{const kind=b.dataset.kind||'';const c=(kind==='crown'?(crownOpen||[]):openC).find(x=>x.id===b.dataset.cont);if(!c)return;const f=c.v;
-if(kind==='crown'){visitForm(p,{id:uid(),patient:p.id,branch:p.branch,date:today(),proc:'تركيبات',teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:2,crownMode:f.crownMode||'1',crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''},true);return}
-const nx=isCrownProc(f.proc)?{crownMode:f.crownMode||'1',crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''}:isEndoProc(f.proc)?{endoStages:'3',endoStage:String(Math.min((+f.endoStage||1)+1,3)),endo:f.endo||{}}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
+if(kind==='crown'){visitForm(p,{id:uid(),patient:p.id,branch:p.branch,date:today(),proc:'تركيبات',teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:3,crownMode:f.crownMode||'1',crownStage:String(Math.min((+f.crownStage||1)+1,3)),crown:f.crown||{},crownRange:f.crownRange||''},true);return}
+const nx=isCrownProc(f.proc)?{crownMode:f.crownMode||'1',crownStage:String(Math.min((+f.crownStage||1)+1,3)),crown:f.crown||{},crownRange:f.crownRange||''}:isEndoProc(f.proc)?{endoStages:'3',endoStage:String(Math.min((+f.endoStage||1)+1,3)),endo:f.endo||{}}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
 visitForm(p,Object.assign({id:uid(),patient:p.id,branch:p.branch,date:today(),proc:f.proc,teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:f.courseTotal||2},nx),true)});
 app.querySelectorAll('[data-edv]').forEach(b=>b.onclick=()=>visitForm(p,mv.find(v=>v.id===b.dataset.edv)));
 B('#nf',()=>fileForm(p));
@@ -329,7 +329,7 @@ if(multi)a.push('الزيارة '+(STAGE_AR[st-1]||'')+' من ٣');else if(!a.le
 if(v.crownCourseId)a.push('التركيبات بدأت في نفس الزيارة');
 return a.join(' · ')}
 function nextStepLabel(v){if(isFillProc(v.proc))return 'الزيارة التانية (حشو)';
-if(isCrownProc(v.proc)||v.crownCourseId)return 'الزيارة التانية (التركيب)';
+if(isCrownProc(v.proc)||v.crownCourseId){const n=Math.min((+v.crownStage||1)+1,3);return n===2?'الزيارة التانية (بروفة و عضة)':'الزيارة التالتة (تركيب أو لصق)'}
 if(isEndoProc(v.proc)){const n=Math.min((+v.endoStage||1)+1,3);return n===2?'الزيارة التانية (تنظيف وتقفيل الجذور)':'الزيارة التالتة (تقفيل الضرس)'}return 'الزيارة التالية'}
 function readFill(el){if(!el||el.style.display==='none')return {};
 const g=sel=>{const b=el.querySelector(sel+' .pill.on');return b?b.dataset.v:''};
@@ -348,8 +348,8 @@ function crownSummary(v){const a=[];const c=v.crown||{};
 if(v.crownMode==='2')a.push('جسر');
 if(v.crownRange)a.push(v.crownRange);
 Object.keys(c).forEach(k=>{if(c[k]&&c[k].mat)a.push(teethLabel(k)+': '+c[k].mat)});
-if(isCrownProc(v.proc))a.push(+v.crownStage===2?'الزيارة التانية: التركيب':'الزيارة الأولى: التحضير و المقاس');
-else if(v.crownCourseId)a.push('التحضير و المقاس اتسجلوا في تقفيل الضرس');
+if(isCrownProc(v.proc)){const n=+v.crownStage||1;a.push(n===3?'الزيارة التالتة: تركيب أو لصق':n===2?'الزيارة التانية: بروفة و عضة':'الزيارة الأولى: تحضير و مقاس و عضة')}
+else if(v.crownCourseId)a.push('الزيارة الأولى: تحضير و مقاس و عضة اتسجلت في تقفيل الضرس');
 return a.join(' · ')}
 function readCrown(el){const pill=el.querySelector('.pill[data-k="stage"].on');
 let crown={};try{crown=JSON.parse(el.dataset.v||'{}')}catch(e){crown={}}
@@ -416,7 +416,7 @@ let csh='';
 if(multi&&stage===3){const cm=st.crown||(st.crown={});
 ts.forEach(c=>{if(!cm[c]||!cm[c].mat)cm[c]={mat:CROWN_MATS[0]}});
 csh=`<label style="margin-top:14px;display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="ecrown"${st.crownSame?' checked':''}> <span>ابدأ التركيبات في نفس الزيارة</span></label>`+
-(st.crownSame?`<div class="s" style="margin:8px 0 6px">مادة التركيبة (التحضير و المقاس في نفس الزيارة)</div>${ts.map(c=>`<label>${esc(teethLabel(c))}</label><select data-cm="${c}">${CROWN_MATS.map(x=>`<option${cm[c].mat===x?' selected':''}>${x}</option>`).join('')}</select>`).join('')}`:'')}
+(st.crownSame?`<div class="s" style="margin:8px 0 6px">مادة التركيبة (تحضير و مقاس و عضة في نفس الزيارة)</div>${ts.map(c=>`<label>${esc(teethLabel(c))}</label><select data-cm="${c}">${CROWN_MATS.map(x=>`<option${cm[c].mat===x?' selected':''}>${x}</option>`).join('')}</select>`).join('')}`:'')}
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div style="font-weight:700;font-size:14px;margin-bottom:8px">علاج جذور (علاج عصب / حشو عصب)</div>
 <div class="s" style="margin-bottom:6px">زيارة واحدة ولا أكتر؟</div>
@@ -474,7 +474,7 @@ ${(single&&ts.length>1)?`<div class="card" style="margin:8px 0;background:#fff6e
 ${spanTxt?`<div class="s" style="margin-top:8px;font-weight:600">${esc(spanTxt)}</div>`:''}
 ${ts.length?rows:`<div class="s" style="color:#c8453a;margin:10px 0">علّم على السن أو المدى الأول من المخطط تحت.</div>`}
 <div class="s" style="margin:12px 0 6px">الزيارة الحالية</div>
-<div class="chk" id="cst">${pillH('stage','1',st.stage==='1','الزيارة الأولى: التحضير و المقاس')}${pillH('stage','2',st.stage==='2','الزيارة التانية: التركيب')}</div>
+<div class="chk" id="cst">${pillH('stage','1',st.stage==='1','الزيارة الأولى: تحضير و مقاس و عضة')}${pillH('stage','2',st.stage==='2','الزيارة التانية: بروفة و عضة')}${pillH('stage','3',st.stage==='3','الزيارة التالتة: تركيب أو لصق')}</div>
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
 el.querySelectorAll('.pill,[data-k]').forEach(b=>b.onclick=()=>{keepNote();const k=b.dataset.k;
@@ -495,11 +495,11 @@ function visitForm(p,v,asNew){const isNew=!v||asNew;const F=[{k:'date',l:'تار
 if(isNew)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
 form(isNew?'زيارة جديدة':'تعديل زيارة',F,v||{date:today(),proc:PROCS[0]},async o=>{
 const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};
-if(isCrownProc(r.proc)){r.courseId=r.courseId||uid();r.courseTotal=2;r.courseDone=(r.crownStage==='2')}
+if(isCrownProc(r.proc)){r.courseId=r.courseId||uid();r.courseTotal=3;r.courseDone=(r.crownStage==='3')}
 else if(isFillProc(r.proc)&&r.fillVisits==='2'){r.courseId=r.courseId||uid();r.courseTotal=2;r.courseDone=(r.fillStage==='2')}
 else if(isEndoProc(r.proc)&&+r.endoStages>1){r.courseId=r.courseId||uid();r.courseTotal=3;r.courseDone=((+r.endoStage||1)>=3)}
 else{delete r.courseId;delete r.courseTotal;delete r.courseDone}
-if(r.crownSame==='1'&&r.crown&&Object.keys(r.crown).length){r.crownCourseId=r.crownCourseId||uid();r.crownTotal=2;r.crownStage='1';r.crownDone=false;r.crownRange=r.crownRange||rangeLabel(Object.keys(r.crown))}
+if(r.crownSame==='1'&&r.crown&&Object.keys(r.crown).length){r.crownCourseId=r.crownCourseId||uid();r.crownTotal=3;r.crownStage='1';r.crownDone=false;r.crownRange=r.crownRange||rangeLabel(Object.keys(r.crown))}
 else if(!isCrownProc(r.proc)){delete r.crownCourseId;delete r.crownTotal;delete r.crownStage;delete r.crownDone;delete r.crownRange;if(r.crownSame!=='1')delete r.crown;delete r.crownSame}
 await put('visits',r);
 if(pn>0)await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:p.id,visit:r.id,branch:p.branch,amount:pn,date:o.date,note:o.proc});
