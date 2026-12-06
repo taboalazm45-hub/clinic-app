@@ -290,7 +290,12 @@ B('#np',()=>form('تسجيل دفعة',[{k:'amount',l:'المبلغ',t:'number'}
 app.querySelectorAll('img[data-b]').forEach(async im=>{const f=mf.find(x=>x.id===im.dataset.b);if(f.mime.startsWith('image/'))im.src=URL.createObjectURL(f.blob);else{im.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="130" height="110"><rect width="130" height="110" fill="#334"/><text x="65" y="60" fill="#fff" font-size="16" text-anchor="middle">ملف</text></svg>')}});
 app.querySelectorAll('figure[data-f]').forEach(fg=>fg.onclick=()=>viewFile(mf.find(x=>x.id===fg.dataset.f)))}
 /* ---------- procedure panels (حشو عادي / علاج عصب) ---------- */
-const ENDO_CANALS=['Single canal','Buccal','Palatal','Mesio-buccal (MB)','Mesio-buccal 1 (MB1)','Mesio-buccal 2 (MB2)','Disto-buccal (DB)','Disto-buccal 1 (DB1)','Disto-buccal 2 (DB2)','Mesio-lingual (ML)','Disto-lingual (DL)','Distal','Middle mesial','MB + DB'];
+const ENDO_CANALS_ALL=['Single canal','Buccal','Palatal','Mesio-buccal (MB)','Mesio-buccal 1 (MB1)','Mesio-buccal 2 (MB2)','Disto-buccal (DB)','Disto-buccal 1 (DB1)','Disto-buccal 2 (DB2)','Mesio-lingual (ML)','Disto-lingual (DL)','Distal','Middle mesial','MB + DB'];
+function canalsFor(code){const m=String(code||'').match(/^(UR|UL|LR|LL)-([1-8A-E])$/);if(!m)return ENDO_CANALS_ALL.slice();
+const up=m[1].charAt(0)==='U';const p=m[2];const n=/[A-E]/.test(p)?('ABCDE'.indexOf(p)+1):+p;
+if(n<=3)return up?['Single canal']:['Single canal','Buccal','Lingual'];
+if(n<=5)return up?['Buccal','Palatal','MB','DB']:['Single canal','Buccal','Lingual'];
+return up?['MB','DB','Palatal','MB1','MB2','DB1','DB2']:['MB','ML','MM','Distal','DB','DL','MD']}
 const ENDO_SIZES=[['Taper 4%',['20','25','30','35']],['Taper 6%',['25']],['Taper 2%',['45','50','55','60','70','80']]];
 const ENDO_POSTS=['بلا بوست','Yellow','Red','Blue','Black'];
 function sizeOpts(sel){return '<option value="">—</option>'+ENDO_SIZES.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(x=>'<option'+(String(sel)===x?' selected':'')+'>'+x+'</option>').join('')+'</optgroup>').join('')}
@@ -358,10 +363,10 @@ const ts=toothSel();const cur=pick();
 const chips=ts.length>1?`<div class="chk" id="etooth" style="margin:6px 0 10px">${ts.map(c=>`<button type="button" class="pill${c===cur?' on':''}" data-t="${c}">${teethLabel(c)}</button>`).join('')}</div>`:'';
 let body='';
 if(!cur){body=`<div class="s" style="color:#c8453a;margin:8px 0">علّم على السن الأول من المخطط تحت، وبعدها تظهر بيانات قنواته.</div>`}
-else{const d=st.endo[cur]||(st.endo[cur]={canals:[],post:''});
+else{const d=st.endo[cur]||(st.endo[cur]={canals:[],post:''});const list=canalsFor(cur);
  const rows=d.canals.map((r,i)=>`<div class="card" style="margin:8px 0;background:#fff;padding:10px">
 <div class="row" style="gap:6px;align-items:center"><b class="grow">قناة ${i+1}</b><button type="button" class="btn o sm" data-del="${i}">حذف</button></div>
-<label>القناة</label><select data-c="${i}" data-f="name"><option value="">اختار القناة</option>${ENDO_CANALS.map(c=>`<option${r.name===c?' selected':''}>${c}</option>`).join('')}</select>
+<label>القناة</label><select data-c="${i}" data-f="name"><option value="">اختار القناة</option>${(r.name&&list.indexOf(r.name)<0)?`<option selected>${esc(r.name)}</option>`:''}${list.map(c=>`<option${r.name===c?' selected':''}>${c}</option>`).join('')}</select>${(r.name&&list.indexOf(r.name)<0)?`<div class="s" style="color:#8a6d1f;margin-top:4px">الاسم المحفوظ مش من قايمة السن ده — تقدر تغيّره.</div>`:''}
 <label>Working length (مم)</label><input data-c="${i}" data-f="wl" type="number" inputmode="decimal" step="any" value="${esc(r.wl||'')}">
 <label>Reference point</label><input data-c="${i}" data-f="ref" value="${esc(r.ref||'')}">
 <label>مقاس الـ file</label><select data-c="${i}" data-f="file">${sizeOpts(r.file)}</select>
