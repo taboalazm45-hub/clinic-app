@@ -284,8 +284,8 @@ B('#ed',()=>patientForm(p));
 B('#dl',()=>confirmDel('هيتم حذف المريض وكل زياراته وصوره. متأكد؟',async()=>{for(const v of vis.filter(v=>v.patient===id))await del('visits',v.id);for(const f of mf)await del('files',f.id);for(const t of mt)await del('txns',t.id);await del('patients',id);location.hash='#/patients'}));
 B('#nv',()=>visitForm(p));
 app.querySelectorAll('[data-cont]').forEach(b=>b.onclick=()=>{const kind=b.dataset.kind||'';const c=(kind==='crown'?(crownOpen||[]):openC).find(x=>x.id===b.dataset.cont);if(!c)return;const f=c.v;
-if(kind==='crown'){visitForm(p,{id:uid(),patient:p.id,branch:p.branch,date:today(),proc:'تركيبات',teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:2,crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''},true);return}
-const nx=isCrownProc(f.proc)?{crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''}:isEndoProc(f.proc)?{endoStages:'3',endoStage:String(Math.min((+f.endoStage||1)+1,3)),endo:f.endo||{}}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
+if(kind==='crown'){visitForm(p,{id:uid(),patient:p.id,branch:p.branch,date:today(),proc:'تركيبات',teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:2,crownMode:f.crownMode||'1',crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''},true);return}
+const nx=isCrownProc(f.proc)?{crownMode:f.crownMode||'1',crownStage:'2',crown:f.crown||{},crownRange:f.crownRange||''}:isEndoProc(f.proc)?{endoStages:'3',endoStage:String(Math.min((+f.endoStage||1)+1,3)),endo:f.endo||{}}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
 visitForm(p,Object.assign({id:uid(),patient:p.id,branch:p.branch,date:today(),proc:f.proc,teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:f.courseTotal||2},nx),true)});
 app.querySelectorAll('[data-edv]').forEach(b=>b.onclick=()=>visitForm(p,mv.find(v=>v.id===b.dataset.edv)));
 B('#nf',()=>fileForm(p));
@@ -345,6 +345,7 @@ const cs=(el.dataset.cs==='1'&&Object.keys(cc).length)?'1':'';
 const nt=el.querySelector('#fnote');
 return {endoStages:more1?'3':'1',endoStage:stg,endo:clean,crownSame:cs,crown:cc,note:(nt?nt.value:'').trim()}}
 function crownSummary(v){const a=[];const c=v.crown||{};
+if(v.crownMode==='2')a.push('جسر');
 if(v.crownRange)a.push(v.crownRange);
 Object.keys(c).forEach(k=>{if(c[k]&&c[k].mat)a.push(teethLabel(k)+': '+c[k].mat)});
 if(isCrownProc(v.proc))a.push(+v.crownStage===2?'الزيارة التانية: التركيب':'الزيارة الأولى: التحضير و المقاس');
@@ -354,7 +355,7 @@ function readCrown(el){const pill=el.querySelector('.pill[data-k="stage"].on');
 let crown={};try{crown=JSON.parse(el.dataset.v||'{}')}catch(e){crown={}}
 const clean={};Object.keys(crown).forEach(k=>{if(crown[k]&&crown[k].mat)clean[k]={mat:crown[k].mat}});
 const nt=el.querySelector('#fnote');
-return {crownStage:(pill&&pill.dataset.v)||'1',crown:clean,crownRange:el.dataset.range||'',note:(nt?nt.value:'').trim()}}
+return {crownMode:el.dataset.mode||'1',crownStage:(pill&&pill.dataset.v)||'1',crown:clean,crownRange:el.dataset.range||'',note:(nt?nt.value:'').trim()}}
 function readProc(el){if(!el||el.style.display==='none')return {};
 if(el.dataset.kind==='endo')return readEndo(el);
 if(el.dataset.kind==='crown')return readCrown(el);return readFill(el)}
@@ -441,10 +442,10 @@ window.__toothHook=()=>{try{keepNote();draw()}catch(e){}};
 draw()}
 function crownPanel(el,init){init=init||{};
 el.style.display='';
-const st={stage:String(init.crownStage||'1'),note:init.note||'',crown:JSON.parse(JSON.stringify(init.crown||{})),from:'',to:'',err:''};
+const st={mode:String(init.crownMode||'1'),stage:String(init.crownStage||'1'),note:init.note||'',crown:JSON.parse(JSON.stringify(init.crown||{})),from:'',to:'',err:''};
 const pillH=(k,v,on,txt)=>`<button type="button" class="pill${on?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
 const toothSel=()=>{const t=document.querySelector('.tc');return t?teethCodes(t.dataset.v||''):[]};
-const sync=()=>{el.dataset.v=JSON.stringify(st.crown);el.dataset.range=(st.from&&st.to&&spanTeeth(st.from,st.to).length>1)?('من '+toothNum(st.from)+' إلى '+toothNum(st.to)):''};
+const sync=()=>{el.dataset.mode=st.mode;el.dataset.v=JSON.stringify(st.crown);el.dataset.range=(st.from&&st.to&&spanTeeth(st.from,st.to).length>1)?('من '+toothNum(st.from)+' إلى '+toothNum(st.to)):''};
 const keepNote=()=>{const t=el.querySelector('#fnote');if(t)st.note=t.value};
 const applySpan=()=>{const ts=spanTeeth(st.from,st.to);const tc=document.querySelector('.tc');
 if(!ts.length){st.err='اختار بداية ونهاية في نفس الفك (علوي أو سفلي)';draw();return}
@@ -457,22 +458,31 @@ const ts=toothSel();
 if(!st.from&&!st.to&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
+const single=st.mode!=='2';
 const rows=ts.map(c=>{const d=st.crown[c]||(st.crown[c]={mat:CROWN_MATS[0]});
 return `<label>مادة التركيبة · ${esc(teethLabel(c))}</label><select data-t="${c}">${CROWN_MATS.map(x=>`<option${d.mat===x?' selected':''}>${x}</option>`).join('')}</select>`}).join('');
 const spanTxt=el.dataset.range||'';
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div style="font-weight:700;font-size:14px;margin-bottom:8px">التركيبات</div>
-<div class="s" style="margin-bottom:6px">المدى (لعمل جسر أو تاج واحد)</div>
+<div class="s" style="margin-bottom:6px">سن واحد ولا جسر؟</div>
+<div class="chk" id="cmd">${pillH('mode','1',st.mode==='1','سن واحد (Single crown)')}${pillH('mode','2',st.mode==='2','جسر (Bridge)')}</div>
+${single?'':`<div class="s" style="margin:12px 0 6px">المدى</div>
 <div class="row" style="gap:8px"><div class="grow"><label for="crFrom">من سن</label>${selHTML('crFrom',st.from)}</div><div class="grow"><label for="crTo">إلى سن</label>${selHTML('crTo',st.to)}</div></div>
-<button type="button" class="btn o sm" id="crApply" style="margin-top:8px">علّم المدى على المخطط</button>
+<button type="button" class="btn o sm" id="crApply" style="margin-top:8px">علّم المدى على المخطط</button>`}
 ${st.err?`<div class="s" style="color:#c8453a;margin-top:6px">${esc(st.err)}</div>`:''}
+${(single&&ts.length>1)?`<div class="card" style="margin:8px 0;background:#fff6e0;border-color:#f2b84b"><div class="s">إنت معلّم ${ts.length} أسنان على المخطط — دي حالة جسر. اختار:</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm" data-k="tobridge">كمّل بجسر</button><button type="button" class="btn o sm" data-k="keepone">خلي سن واحد بس</button></div></div>`:''}
 ${spanTxt?`<div class="s" style="margin-top:8px;font-weight:600">${esc(spanTxt)}</div>`:''}
 ${ts.length?rows:`<div class="s" style="color:#c8453a;margin:10px 0">علّم على السن أو المدى الأول من المخطط تحت.</div>`}
 <div class="s" style="margin:12px 0 6px">الزيارة الحالية</div>
 <div class="chk" id="cst">${pillH('stage','1',st.stage==='1','الزيارة الأولى: التحضير و المقاس')}${pillH('stage','2',st.stage==='2','الزيارة التانية: التركيب')}</div>
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
-el.querySelectorAll('.pill[data-k="stage"]').forEach(b=>b.onclick=()=>{keepNote();st.stage=b.dataset.v;draw()});
+el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{keepNote();const k=b.dataset.k;
+if(k==='mode')st.mode=b.dataset.v;else if(k==='stage')st.stage=b.dataset.v;else if(k==='tobridge')st.mode='2';
+else if(k==='keepone'){const tc=document.querySelector('.tc');const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((x,y)=>A.indexOf(x)-A.indexOf(y));const keep=srt[0];
+if(tc){tc.querySelectorAll('.tt.on').forEach(x=>{if(x.dataset.t!==keep)x.click()});const kb=tc.querySelector('.tt[data-t="'+keep+'"]');if(kb&&!kb.classList.contains('on'))kb.click()}
+st.from=keep;st.to=keep;draw();return}
+draw()});
 const f1=el.querySelector('#crFrom'),t1=el.querySelector('#crTo');
 if(f1)f1.onchange=()=>{keepNote();st.from=f1.value;if(!st.to)st.to=f1.value;applySpan()};
 if(t1)t1.onchange=()=>{keepNote();st.to=t1.value;if(!st.from)st.from=t1.value;applySpan()};
