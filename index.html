@@ -73,6 +73,12 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .tr{display:flex;gap:2px}
 .tt{flex:1;min-width:0;background:#fff;border:1px solid var(--l);border-radius:6px;padding:9px 0;font-family:inherit;font-size:11px;line-height:1;color:var(--t)}
 .tt.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
+.tt.ab::after{content:'A';display:block;font-size:9px;font-weight:700;margin-top:2px;opacity:.9}
+.tt.on.po{background:#cfe6e9;color:#0a5a62;border:1px dashed #0a5a62;font-weight:700}
+.tt.on.po::after{content:'P';display:block;font-size:9px;font-weight:700;margin-top:2px;opacity:.9}
+.crole{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-inline-start:6px}
+.crole.ab{background:#0a5a62;color:#fff}
+.crole.po{background:#cfe6e9;color:#0a5a62;border:1px dashed #0a5a62}
 .tsel{margin-top:8px;font-size:12px;color:var(--m);background:#f2f9f9;border-radius:10px;padding:8px 10px;min-height:34px}
 .tprocs{margin-top:8px}
 .tpr{display:flex;align-items:center;gap:8px;margin-top:6px}
@@ -171,7 +177,12 @@ const rows=()=>{const box=el.querySelector('.tprocs');if(!box)return;
 [...sel].forEach(c=>{if(picks[c]===undefined)picks[c]=curProc()});
 box.innerHTML=[...sel].map(c=>`<div class="tpr"><span>${esc(teethLabel(c))}</span><select class="tp" data-t="${esc(c)}">${PROCS.map(p=>`<option${p===picks[c]?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`).join('');
 box.querySelectorAll('.tp').forEach(s=>s.onchange=()=>{picks[s.dataset.t]=s.value})};
-const sum=()=>{el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel');if(t)t.textContent=sel.size?'المختار: '+teethLabel([...sel].join(',')):'مفيش أسنان مختارة';rows();if(typeof window.__toothHook==='function'){try{window.__toothHook()}catch(e){}}};
+const bridgeFill=()=>{if(window.__bridgeMode!=='1')return false;let ch=false;
+['U','L'].forEach(j=>{const A=ARCH_ORDER[j];const idx=[...sel].map(c=>A.indexOf(c)).filter(i=>i>=0).sort((x,y)=>x-y);
+if(idx.length<2)return;for(let k=idx[0];k<=idx[idx.length-1];k++){if(!sel.has(A[k])){sel.add(A[k]);ch=true}}});
+return ch};
+window.__bridgeFill=()=>{bridgeFill();el.querySelectorAll('.tt').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.t)));if(typeof window.__toothHook==='function'){try{window.__toothHook()}catch(e){}}};
+const sum=()=>{if(bridgeFill())el.querySelectorAll('.tt').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.t)));el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel');if(t)t.textContent=sel.size?'المختار: '+teethLabel([...sel].join(',')):'مفيش أسنان مختارة';rows();if(typeof window.__toothHook==='function'){try{window.__toothHook()}catch(e){}}};
 const draw=()=>{
 const g=mode==='perm'?PERM:PRIM;
 const cell=(q,t)=>{const code=q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
@@ -362,7 +373,7 @@ return {crownMode:el.dataset.mode||'1',crownStage:(pill&&pill.dataset.v)||'1',cr
 function readProc(el){if(!el||el.style.display==='none')return {};
 if(el.dataset.kind==='endo')return readEndo(el);
 if(el.dataset.kind==='crown')return readCrown(el);return readFill(el)}
-function procPanel(el,init){init=init||{};const psel=document.querySelector('#f_proc');const p=psel?psel.value:'';
+function procPanel(el,init){init=init||{};window.__bridgeMode='0';window.__bridgeFill=null;const psel=document.querySelector('#f_proc');const p=psel?psel.value:'';
 if(isFillProc(p)){el.dataset.kind='fill';fillPanel(el,init)}
 else if(isEndoProc(p)){el.dataset.kind='endo';endoPanel(el,init)}
 else if(isCrownProc(p)){el.dataset.kind='crown';crownPanel(el,init)}
@@ -457,13 +468,18 @@ tc.querySelectorAll('.tt.on').forEach(b=>b.click());
 ts.forEach(c=>{const b=tc.querySelector('.tt[data-t="'+c+'"]');if(b&&!b.classList.contains('on'))b.click()});
 };
 const draw=()=>{
+window.__bridgeMode=st.mode==='2'?'1':'0';
 const ts=toothSel();
 if(!st.from&&!st.to&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
 const single=st.mode!=='2';
+const archOf=c=>(String(c||'')[0]==='U')?'U':'L';
+const roleOf=c=>{if(single)return '';const j=archOf(c);const A=ARCH_ORDER[j];const arr=ts.filter(x=>archOf(x)===j).sort((x,y)=>A.indexOf(x)-A.indexOf(y));
+if(arr.length<2)return 'ab';return (c===arr[0]||c===arr[arr.length-1])?'ab':'po'};
+const roleTag=c=>{const r=roleOf(c);if(!r)return '';return r==='ab'?'<span class="crole ab">دعامة (Abutment)</span>':'<span class="crole po">تعويض (Pontic)</span>'};
 const rows=ts.map(c=>{const d=st.crown[c]||(st.crown[c]={mat:CROWN_MATS[0]});
-return `<label>مادة التركيبة · ${esc(teethLabel(c))}</label><select data-t="${c}">${CROWN_MATS.map(x=>`<option${d.mat===x?' selected':''}>${x}</option>`).join('')}</select>`}).join('');
+return `<label>مادة التركيبة · ${esc(teethLabel(c))}${roleTag(c)}</label><select data-t="${c}">${CROWN_MATS.map(x=>`<option${d.mat===x?' selected':''}>${x}</option>`).join('')}</select>`}).join('');
 const spanTxt=(!single&&st.from&&st.to&&spanTeeth(st.from,st.to).length>1)?('من '+toothNum(st.from)+' إلى '+toothNum(st.to)):'';
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div style="font-weight:700;font-size:14px;margin-bottom:8px">التركيبات</div>
@@ -475,6 +491,7 @@ ${single?'':`<div class="s" style="margin:12px 0 6px">المدى</div>
 ${st.err?`<div class="s" style="color:#c8453a;margin-top:6px">${esc(st.err)}</div>`:''}
 ${(single&&ts.length>1)?`<div class="card" style="margin:8px 0;background:#fff6e0;border-color:#f2b84b"><div class="s">إنت معلّم ${ts.length} أسنان على المخطط — دي حالة جسر. اختار:</div><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm" data-k="tobridge">كمّل بجسر</button><button type="button" class="btn o sm" data-k="keepone">خلي سن واحد بس</button></div></div>`:''}
 ${spanTxt?`<div class="s" style="margin-top:8px;font-weight:600">${esc(spanTxt)}</div>`:''}
+${(!single&&ts.length>1)?`<div class="s" style="margin-top:6px">دعامة: ${ts.filter(c=>roleOf(c)==='ab').map(toothNum).join('، ')} · تعويض: ${ts.filter(c=>roleOf(c)==='po').map(toothNum).join('، ')}</div>`:''}
 ${ts.length?rows:`<div class="s" style="color:#c8453a;margin:10px 0">علّم على السن أو المدى الأول من المخطط تحت.</div>`}
 <div class="s" style="margin:12px 0 6px">الزيارة الحالية</div>
 <div class="chk" id="cst">${pillH('stage','1',st.stage==='1','الزيارة الأولى: تحضير و مقاس و عضة')}${pillH('stage','2',st.stage==='2','الزيارة التانية: بروفة و عضة')}${pillH('stage','3',st.stage==='3','الزيارة التالتة: تركيب أو لصق')}</div>
@@ -485,15 +502,19 @@ if(k==='mode')st.mode=b.dataset.v;else if(k==='stage')st.stage=b.dataset.v;else 
 else if(k==='keepone'){const tc=document.querySelector('.tc');const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((x,y)=>A.indexOf(x)-A.indexOf(y));const keep=srt[0];
 if(tc){tc.querySelectorAll('.tt.on').forEach(x=>{if(x.dataset.t!==keep)x.click()});const kb=tc.querySelector('.tt[data-t="'+keep+'"]');if(kb&&!kb.classList.contains('on'))kb.click()}
 st.from=keep;st.to=keep;draw();return}
-draw()});
+draw();
+if((k==='mode'&&st.mode==='2')||k==='tobridge'){if(typeof window.__bridgeFill==='function')window.__bridgeFill()}});
 const f1=el.querySelector('#crFrom'),t1=el.querySelector('#crTo');
 if(f1)f1.onchange=()=>{keepNote();st.from=f1.value;if(!st.to)st.to=f1.value;applySpan()};
 if(t1)t1.onchange=()=>{keepNote();st.to=t1.value;if(!st.from)st.from=t1.value;applySpan()};
 const ap=el.querySelector('#crApply');if(ap)ap.onclick=()=>{keepNote();applySpan()};
 el.querySelectorAll('select[data-t]').forEach(s=>{const c=s.dataset.t;s.onchange=()=>{st.crown[c]=st.crown[c]||{};st.crown[c].mat=s.value;sync()}});
+const tc0=document.querySelector('.tc');
+if(tc0)tc0.querySelectorAll('.tt').forEach(b=>{b.classList.remove('ab','po');const c=b.dataset.t;if(ts.indexOf(c)<0)return;const r=roleOf(c);if(r==='ab')b.classList.add('ab');else if(r==='po')b.classList.add('po')});
 sync()};
 window.__toothHook=()=>{try{keepNote();draw()}catch(e){}};
-draw()}
+draw();
+if(st.mode==='2'&&typeof window.__bridgeFill==='function')window.__bridgeFill()}
 function visitForm(p,v,asNew){const isNew=!v||asNew;const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'fill',l:'',t:'fill'},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
 if(isNew)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
 form(isNew?'زيارة جديدة':'تعديل زيارة',F,v||{date:today(),proc:PROCS[0]},async o=>{
