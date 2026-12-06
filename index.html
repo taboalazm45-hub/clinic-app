@@ -471,7 +471,8 @@ const draw=()=>{
 window.__bridgeMode=st.mode==='2'?'1':'0';
 const archOf=c=>(String(c||'')[0]==='U')?'U':'L';
 const ts0=toothSel();
-const ts=ts0.slice().sort((x,y)=>{const A=ARCH_ORDER[archOf(x)],B=ARCH_ORDER[archOf(y)];return archOf(x)===archOf(y)?A.indexOf(x)-A.indexOf(y):0});
+const QO=['UR','UL','LL','LR'];const dkey=c=>QO.indexOf(String(c).slice(0,2))*100+parseInt(String(c).slice(3),10);
+const ts=ts0.slice().sort((x,y)=>dkey(x)-dkey(y));
 if(!st.from&&!st.to&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
