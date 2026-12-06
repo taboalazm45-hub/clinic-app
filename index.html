@@ -65,7 +65,7 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .tmb.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
 .tchart{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--p);border-radius:14px;overflow:hidden;background:#fff}
 .tq{padding:6px 5px 8px}
-.tq.ur,.tq.lr{border-left:1.5px solid var(--p)}
+.tq.ul,.tq.ll{border-left:1.5px solid var(--p)}
 .tq.ur,.tq.ul{border-bottom:1.5px solid var(--p)}
 .ql{display:block;font-size:9px;color:var(--m);text-align:center;margin-bottom:4px}
 .tr{display:flex;gap:2px}
@@ -151,8 +151,8 @@ function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><
 m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('[data-s]').onclick=async()=>{await fn();m.remove()}}
 /* ---------- tooth chart ---------- */
 const QN={UR:'علوي يمين',UL:'علوي شمال',LL:'سفلي شمال',LR:'سفلي يمين'};
-const PERM={UR:[8,7,6,5,4,3,2,1],UL:[1,2,3,4,5,6,7,8],LR:[8,7,6,5,4,3,2,1],LL:[1,2,3,4,5,6,7,8]};
-const PRIM={UR:['E','D','C','B','A'],UL:['A','B','C','D','E'],LR:['E','D','C','B','A'],LL:['A','B','C','D','E']};
+const PERM={UL:[8,7,6,5,4,3,2,1],UR:[1,2,3,4,5,6,7,8],LL:[8,7,6,5,4,3,2,1],LR:[1,2,3,4,5,6,7,8]};
+const PRIM={UL:['E','D','C','B','A'],UR:['A','B','C','D','E'],LL:['E','D','C','B','A'],LR:['A','B','C','D','E']};
 const FDI={};(function(){const L='ABCDE';for(let n=1;n<=8;n++){FDI[10+n]='UR-'+n;FDI[20+n]='UL-'+n;FDI[30+n]='LL-'+n;FDI[40+n]='LR-'+n;FDI[50+n]='UR-'+L[n-1];FDI[60+n]='UL-'+L[n-1];FDI[70+n]='LL-'+L[n-1];FDI[80+n]='LR-'+L[n-1]}})();
 const normT=t=>String(t).trim().replace(/^\d\d$/,c=>FDI[+c]||c);
 const teethCodes=s=>String(s||'').split(',').map(normT).filter(Boolean);
@@ -172,7 +172,7 @@ const draw=()=>{
 const g=mode==='perm'?PERM:PRIM;
 const cell=(q,t)=>{const code=q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
 const blk=q=>`<div class="tq ${q.toLowerCase()}"><span class="ql">${QN[q]}</span><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
-el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UR')}${blk('UL')}${blk('LR')}${blk('LL')}</div><div class="tsel"></div><div class="tprocs"></div>`;
+el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UL')}${blk('UR')}${blk('LL')}${blk('LR')}</div><div class="tsel"></div><div class="tprocs"></div>`;
 el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
 el.querySelectorAll('.tt').forEach(b=>b.onclick=()=>{const c=b.dataset.t;if(sel.has(c))sel.delete(c);else sel.add(c);b.classList.toggle('on');sum()});
 sum();};
