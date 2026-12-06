@@ -156,7 +156,7 @@ const FDI={};(function(){const L='ABCDE';for(let n=1;n<=8;n++){FDI[10+n]='UR-'+n
 const normT=t=>String(t).trim().replace(/^\d\d$/,c=>FDI[+c]||c);
 const teethCodes=s=>String(s||'').split(',').map(normT).filter(Boolean);
 function teethLabel(s){if(!s)return'';return teethCodes(s).map(t=>{const m=t.match(/^(UR|UL|LL|LR)-([1-8A-E])$/);return m?m[2]+' ('+QN[m[1]]+')':t}).join('، ')}
-function teethWithProcs(v){const tp=v.toothProcs||{};const s=teethCodes(v.teeth).map(c=>{const p=tp[c]||'';return p?teethLabel(c)+' — '+p:teethLabel(c)}).join(' · ');return v.teethNote?(s?s+' · '+v.teethNote:v.teethNote):s}
+function teethWithProcs(v){const tp=v.toothProcs||{};const s=teethCodes(v.teeth).map(c=>{const p=tp[c]||'';return p?teethLabel(c)+' — '+p:teethLabel(c)}).join(' · ');const nt=v.teethNote?String(v.teethNote).trim():'';if(!nt)return s;if(s&&String(v.teeth||'').trim()===nt)return s;return s?s+' · '+nt:nt}
 function toothChart(el,init){
 const sel=new Set(teethCodes(el.dataset.v));
 const picks={};if(init)Object.keys(init).forEach(k=>{picks[normT(k)]=init[k]});
