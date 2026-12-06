@@ -424,15 +424,17 @@ function mapToothToken(t){
 const s=A2E(t).trim().toUpperCase().replace(/\s+/g,'');
 if(!s)return null;let m;
 m=s.match(/^(UR|UL|LL|LR)-([1-8A-E])$/);if(m)return m[1]+'-'+m[2];
-m=s.match(/^(LL|LU|RL|RU)([1-8])$/);if(m)return QMAP[m[1]]+'-'+m[2];
+m=s.match(/^(LL|LU|RL|RU)-?([1-8A-E])$/);if(m)return QMAP[m[1]]+'-'+m[2];
 m=s.match(/^(UR|UL|LL|LR)([1-8A-E])$/);if(m)return m[1]+'-'+m[2];
 m=s.match(/^([1-4])([1-8])$/);if(m)return ({'1':'UR','2':'UL','3':'LL','4':'LR'})[m[1]]+'-'+m[2];
 m=s.match(/^([5-8])([1-5])$/);if(m)return ({'5':'UR','6':'UL','7':'LL','8':'LR'})[m[1]]+'-'+'ABCDE'[+m[2]-1];
 return null}
 function parseTeeth(raw){const src=A2E(raw);
-const parts=src.split(/[,،;\/\n]+|\s+و\s+|\s+/).map(x=>x.trim()).filter(Boolean);
-const codes=[],left=[];
-parts.forEach(p=>{const c=mapToothToken(p);if(c){if(codes.indexOf(c)<0)codes.push(c)}else left.push(p)});
+let work=src.replace(/\b([LR])\s+([LU])\s*-?\s*([0-9A-E])\b/gi,(m,a,b,c)=>a+b+c).replace(/([A-Za-z])\s*-?\s*([0-9])/g,(m,a,b)=>a+b).replace(/([A-Za-z])0+([1-9])/g,(m,a,b)=>a+b);
+const re=/UR-[1-8A-E]|UL-[1-8A-E]|LL-[1-8A-E]|LR-[1-8A-E]|(?:LL|LU|RL|RU)-?[1-8A-E]|(?:UR|UL|LL|LR)[1-8A-E]|[1-4][1-8]|[5-8][1-5]/gi;
+const codes=[];
+work=work.replace(re,m=>{const c=mapToothToken(m);if(c&&codes.indexOf(c)<0)codes.push(c);return ' '});
+const left=work.split(/[,،;\/|\+\-–\s]+/).map(x=>x.trim()).filter(x=>x&&x!=='و');
 return {codes,left,src}}
 async function migrateV10(opts){opts=opts||{};
 if(!opts.force&&localStorage.getItem(MIG_KEY))return {skipped:true};
@@ -455,7 +457,7 @@ if(visits.some(v=>v.patient===p.id&&v.date&&v.date<t0))await put('patients',{...
 localStorage.setItem(MIG_KEY,new Date().toISOString());
 return {converted:conv,notes:noted,total:visits.length}}
 /* ---------- boot ---------- */
-openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();try{const mg=await migrateV10();if(mg&&mg.converted)toast('تم تحديث أرقام الأسنان في '+mg.converted+' زيارة')}catch(e){}render();updPend();setInterval(updPend,60000);
+openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();try{const mg=await migrateV10();if(mg&&(mg.converted||mg.notes))toast('تم تحديث أرقام الأسنان في '+mg.converted+' زيارة'+(mg.notes?' · '+mg.notes+' زيارة فيها كلام زي ما هو':''))}catch(e){}render();updPend();setInterval(updPend,60000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>{r.update();let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.modal'))location.reload();had=true})}).catch(()=>{})}).catch(e=>{$('#app').textContent='المتصفح لا يدعم التخزين: '+e.message});
 </script>
 </body>
