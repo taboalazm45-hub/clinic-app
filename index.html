@@ -469,12 +469,13 @@ ts.forEach(c=>{const b=tc.querySelector('.tt[data-t="'+c+'"]');if(b&&!b.classLis
 };
 const draw=()=>{
 window.__bridgeMode=st.mode==='2'?'1':'0';
-const ts=toothSel();
+const archOf=c=>(String(c||'')[0]==='U')?'U':'L';
+const ts0=toothSel();
+const ts=ts0.slice().sort((x,y)=>{const A=ARCH_ORDER[archOf(x)],B=ARCH_ORDER[archOf(y)];return archOf(x)===archOf(y)?A.indexOf(x)-A.indexOf(y):0});
 if(!st.from&&!st.to&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
 const single=st.mode!=='2';
-const archOf=c=>(String(c||'')[0]==='U')?'U':'L';
 const roleOf=c=>{if(single)return '';const j=archOf(c);const A=ARCH_ORDER[j];const arr=ts.filter(x=>archOf(x)===j).sort((x,y)=>A.indexOf(x)-A.indexOf(y));
 if(arr.length<2)return 'ab';return (c===arr[0]||c===arr[arr.length-1])?'ab':'po'};
 const roleTag=c=>{const r=roleOf(c);if(!r)return '';return r==='ab'?'<span class="crole ab">دعامة (Abutment)</span>':'<span class="crole po">تعويض (Pontic)</span>'};
