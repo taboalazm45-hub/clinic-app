@@ -444,7 +444,7 @@ el.style.display='';
 const st={stage:String(init.crownStage||'1'),note:init.note||'',crown:JSON.parse(JSON.stringify(init.crown||{})),from:'',to:'',err:''};
 const pillH=(k,v,on,txt)=>`<button type="button" class="pill${on?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
 const toothSel=()=>{const t=document.querySelector('.tc');return t?teethCodes(t.dataset.v||''):[]};
-const sync=()=>{el.dataset.v=JSON.stringify(st.crown);el.dataset.range=rangeLabel(toothSel())};
+const sync=()=>{el.dataset.v=JSON.stringify(st.crown);el.dataset.range=(st.from&&st.to&&spanTeeth(st.from,st.to).length>1)?('من '+toothNum(st.from)+' إلى '+toothNum(st.to)):''};
 const keepNote=()=>{const t=el.querySelector('#fnote');if(t)st.note=t.value};
 const applySpan=()=>{const ts=spanTeeth(st.from,st.to);const tc=document.querySelector('.tc');
 if(!ts.length){st.err='اختار بداية ونهاية في نفس الفك (علوي أو سفلي)';draw();return}
@@ -454,12 +454,12 @@ ts.forEach(c=>{const b=tc.querySelector('.tt[data-t="'+c+'"]');if(b&&!b.classLis
 };
 const draw=()=>{
 const ts=toothSel();
-if((!st.from||!st.to)&&ts.length){st.from=ts[0];st.to=ts[ts.length-1]}
+if((!st.from||!st.to)&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
 const rows=ts.map(c=>{const d=st.crown[c]||(st.crown[c]={mat:CROWN_MATS[0]});
 return `<label>مادة التركيبة · ${esc(teethLabel(c))}</label><select data-t="${c}">${CROWN_MATS.map(x=>`<option${d.mat===x?' selected':''}>${x}</option>`).join('')}</select>`}).join('');
-const spanTxt=rangeLabel(ts);
+const spanTxt=el.dataset.range||'';
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
 <div style="font-weight:700;font-size:14px;margin-bottom:8px">التركيبات</div>
 <div class="s" style="margin-bottom:6px">المدى (لعمل جسر أو تاج واحد)</div>
