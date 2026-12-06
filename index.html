@@ -454,7 +454,7 @@ ts.forEach(c=>{const b=tc.querySelector('.tt[data-t="'+c+'"]');if(b&&!b.classLis
 };
 const draw=()=>{
 const ts=toothSel();
-if((!st.from||!st.to)&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
+if(!st.from&&!st.to&&ts.length){const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((a,b)=>A.indexOf(a)-A.indexOf(b));st.from=srt[0];st.to=srt[srt.length-1]}
 const opts=ARCH_ORDER.U.concat(ARCH_ORDER.L);
 const selHTML=(k,val)=>`<select id="${k}">${opts.map(c=>`<option value="${c}"${c===val?' selected':''}>${esc(teethLabel(c))}</option>`).join('')}</select>`;
 const rows=ts.map(c=>{const d=st.crown[c]||(st.crown[c]={mat:CROWN_MATS[0]});
@@ -474,8 +474,8 @@ ${ts.length?rows:`<div class="s" style="color:#c8453a;margin:10px 0">علّم ع
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
 el.querySelectorAll('.pill[data-k="stage"]').forEach(b=>b.onclick=()=>{keepNote();st.stage=b.dataset.v;draw()});
 const f1=el.querySelector('#crFrom'),t1=el.querySelector('#crTo');
-if(f1)f1.onchange=()=>{keepNote();st.from=f1.value;applySpan()};
-if(t1)t1.onchange=()=>{keepNote();st.to=t1.value;applySpan()};
+if(f1)f1.onchange=()=>{keepNote();st.from=f1.value;if(!st.to)st.to=f1.value;applySpan()};
+if(t1)t1.onchange=()=>{keepNote();st.to=t1.value;if(!st.from)st.from=t1.value;applySpan()};
 const ap=el.querySelector('#crApply');if(ap)ap.onclick=()=>{keepNote();applySpan()};
 el.querySelectorAll('select[data-t]').forEach(s=>{const c=s.dataset.t;s.onchange=()=>{st.crown[c]=st.crown[c]||{};st.crown[c].mat=s.value;sync()}});
 sync()};
