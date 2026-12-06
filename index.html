@@ -59,6 +59,17 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .fbig{display:flex;align-items:center;gap:14px}
 .fbig .fno{min-width:70px;height:70px;font-size:32px;border-radius:18px}
 .qs{display:flex;gap:8px}.qs input{font-size:18px}
+.tc{margin-top:4px}
+.tm{display:flex;gap:8px;margin-bottom:8px}
+.tmb{flex:1;background:#fff;border:1px solid var(--l);color:var(--m);border-radius:10px;padding:8px;font-family:inherit;font-size:13px}
+.tmb.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
+.tchart{display:flex;flex-direction:column;gap:6px}
+.tq{display:flex;align-items:center;gap:6px}
+.tq>span{font-size:10px;color:var(--m);width:54px;flex:none;line-height:1.15}
+.tr{display:flex;gap:3px;flex:1;min-width:0}
+.tt{flex:1;min-width:0;background:#fff;border:1px solid var(--l);color:var(--t);border-radius:8px;padding:8px 0;font-family:inherit;font-size:11px;line-height:1}
+.tt.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
+.tsel{margin-top:8px;font-size:12px;color:var(--m);background:#f2f9f9;border-radius:10px;padding:8px 10px;min-height:34px}
 .modal{position:fixed;inset:0;background:#06242a99;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .modal>div{background:var(--c);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
 .modal .acts{display:flex;gap:8px;margin-top:16px}.modal .acts .btn{flex:1}
@@ -100,6 +111,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const money=n=>(Math.round((n||0)*100)/100).toLocaleString('en-US')+' ج';
 const age=d=>{if(!d)return'';const a=new Date(d),n=new Date();let y=n.getFullYear()-a.getFullYear();if(n<new Date(n.getFullYear(),a.getMonth(),a.getDate()))y--;return y+' سنة'};
+const ageStr=p=>{if(p&&p.age!==''&&p.age!=null&&!isNaN(parseFloat(p.age)))return Math.round(parseFloat(p.age))+' سنة';if(p&&p.dob)return age(p.dob);return ''};
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 let BR=localStorage.getItem('branch')||'all';
 let branches=[];
@@ -118,17 +130,37 @@ if(f.t==='area')h=`<textarea id="${id}">${esc(v)}</textarea>`;
 else if(f.t==='sel')h=`<select id="${id}">${f.o.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${a==v?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
 else if(f.t==='chk'){const s=new Set(v||[]);h=`<div class="chk" id="${id}">${f.o.map(o=>`<label><input type="checkbox" value="${esc(o)}"${s.has(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
 else if(f.t==='num')h=`<input id="${id}" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(v)}">`;
+else if(f.t==='teeth')h=`<div class="tc" id="${id}" data-v="${esc(v)}"></div>`;
 else h=`<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.t==='number'?' inputmode="decimal" step="any"':''}>`;
 return`<label for="${id}">${esc(f.l)}</label>`+h}
 function form(title,fields,vals,save,extra){vals=vals||{};
 const m=modal(`<h2 style="margin-top:0">${esc(title)}</h2>`+fields.map(f=>field(f,vals[f.k])).join('')+`<div class="acts"><button class="btn o" data-x>إلغاء</button><button class="btn" data-s>حفظ</button></div>`+(extra||''));
 m.querySelector('[data-x]').onclick=()=>m.remove();
+m.querySelectorAll('.tc').forEach(c=>toothChart(c));
 m.querySelector('[data-s]').onclick=async()=>{const o={};for(const f of fields){const e=m.querySelector('#f_'+f.k);
-if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
+if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='teeth')o[f.k]=(e.dataset.v||'').trim();else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
 if(fields[0].req&&!o[fields[0].k]){toast('الاسم مطلوب');return}
 try{await save(o)}catch(e){toast(e.message);return}m.remove()};return m}
 function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><button class="btn o" data-x>لا</button><button class="btn d" data-s>حذف</button></div>`);
 m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('[data-s]').onclick=async()=>{await fn();m.remove()}}
+/* ---------- tooth chart ---------- */
+const QN={UR:'علوي يمين',UL:'علوي شمال',LL:'سفلي شمال',LR:'سفلي يمين'};
+const PERM={UR:['18','17','16','15','14','13','12','11'],UL:['21','22','23','24','25','26','27','28'],LR:['48','47','46','45','44','43','42','41'],LL:['31','32','33','34','35','36','37','38']};
+const PRIM={UR:['E','D','C','B','A'],UL:['A','B','C','D','E'],LR:['E','D','C','B','A'],LL:['A','B','C','D','E']};
+function teethLabel(s){if(!s)return'';return String(s).split(',').map(t=>{t=t.trim();if(!t)return'';const m=t.match(/^(UR|UL|LL|LR)-([A-E])$/);return m?m[2]+' ('+QN[m[1]]+')':t}).filter(Boolean).join('، ')}
+function toothChart(el){
+const sel=new Set(String(el.dataset.v||'').split(',').map(x=>x.trim()).filter(Boolean));
+let mode='perm';
+const sum=()=>{el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel');if(t)t.textContent=sel.size?'المختار: '+teethLabel([...sel].join(',')):'مفيش أسنان مختارة'};
+const draw=()=>{
+const g=mode==='perm'?PERM:PRIM;
+const cell=(q,t)=>{const code=mode==='perm'?t:q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
+const blk=q=>`<div class="tq"><span>${QN[q]}</span><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
+el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UR')}${blk('UL')}${blk('LR')}${blk('LL')}</div><div class="tsel"></div>`;
+el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+el.querySelectorAll('.tt').forEach(b=>b.onclick=()=>{const c=b.dataset.t;if(sel.has(c))sel.delete(c);else sel.add(c);b.classList.toggle('on');sum()});
+sum();};
+draw();}
 /* ---------- router ---------- */
 const NAV=[['#/','🏠','الرئيسية'],['#/patients','👥','المرضى'],['#/book','📥','الحجوزات'],['#/stock','📦','المخزون'],['#/money','💰','الحسابات'],['#/more','⚙️','المزيد']];
 async function render(){
@@ -147,7 +179,7 @@ $('#brsel').onchange=e=>{BR=e.target.value;localStorage.setItem('branch',BR);ren
 window.addEventListener('hashchange',render);
 function fab(fn){const b=document.createElement('button');b.className='btn fab';b.textContent='+';b.onclick=fn;$('#app').appendChild(b)}
 /* ---------- patient helpers ---------- */
-const PF=[{k:'name',l:'الاسم',req:1},{k:'fileNo',l:'رقم الملف الورقي (اختياري، لا يتكرر في نفس الفرع)',t:'num'},{k:'phone',l:'التليفون',t:'tel'},{k:'dob',l:'تاريخ الميلاد',t:'date'},{k:'gender',l:'النوع',t:'sel',o:['ذكر','أنثى']},
+const PF=[{k:'name',l:'الاسم',req:1},{k:'fileNo',l:'رقم الملف الورقي (اختياري، لا يتكرر في نفس الفرع)',t:'num'},{k:'phone',l:'التليفون',t:'tel'},{k:'age',l:'السن بالسنين',t:'num'},{k:'gender',l:'النوع',t:'sel',o:['ذكر','أنثى']},
 {k:'branch',l:'الفرع',t:'sel',o:[]},{k:'job',l:'الوظيفة / العنوان'},{k:'complaint',l:'الشكوى الرئيسية',t:'area'},
 {k:'medical',l:'التاريخ المرضي',t:'chk',o:MED},{k:'medNotes',l:'تفاصيل مرضية / أدوية حالية',t:'area'},{k:'surgHx',l:'عمليات سابقة',t:'area'},{k:'dentalHx',l:'التاريخ السني',t:'area'},{k:'notes',l:'ملاحظات',t:'area'}];
 function patientForm(p){const f=PF.map(x=>x.k==='branch'?{...x,o:branches.map(b=>[b.id,b.name])}:x);
@@ -178,7 +210,7 @@ app.innerHTML=`<div class="qs" style="margin-bottom:12px"><input id="hq" inputmo
 const go=()=>{const v=$('#hq').value.trim();if(!v)return;sessionStorage.setItem('pq',v);location.hash='#/patients'};$('#hg').onclick=go;$('#hq').onkeydown=e=>{if(e.key==='Enter')go()};
 if(PEND)app.insertAdjacentHTML('afterbegin',`<a class="item" href="#/book" style="border-color:var(--r)"><div class="grow"><div class="n">📥 ${PEND} حجز جديد مستني موافقتك</div></div><span class="tag r">فتح</span></a>`);
 if(!branches.length)app.innerHTML='<div class="card"><b>أهلاً دكتور 👋</b><p>ابدأ بإضافة أول فرع، وبعدها ضيف المرضى.</p><a class="btn" href="#/more" style="text-decoration:none;display:inline-block">إضافة فرع</a></div>'+app.innerHTML}
-function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · سن '+esc(v.teeth):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
+function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · أسنان '+esc(teethLabel(v.teeth)):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
 async function vPatients(app){
 const [pts,vis]=await Promise.all([all('patients'),all('visits')]);
 const last=new Map();vis.forEach(v=>{if(!last.has(v.patient)||last.get(v.patient)<v.date)last.set(v.patient,v.date)});
@@ -187,7 +219,7 @@ const norm=x=>String(x).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const exact=q=>/^\d+$/.test(q)?pts.filter(inBr).filter(p=>p.fileNo===q.replace(/^0+(?=\d)/,'')):[];
 const draw=()=>{const q=norm($('#q').value.trim().toLowerCase());const ex=new Set(exact(q).map(p=>p.id));
 const l=pts.filter(inBr).filter(p=>!q||ex.has(p.id)||(p.name+' '+p.phone+' '+(p.fileNo||'')).toLowerCase().includes(q)).sort((a,b)=>(ex.has(b.id)-ex.has(a.id))||(last.get(b.id)||'').localeCompare(last.get(a.id)||'')||a.name.localeCompare(b.name,'ar'));
-$('#lst').innerHTML=l.length?l.map(p=>`<a class="item" href="#/p/${p.id}">${fno(p,'sm')}<div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.phone||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${(p.medical||[]).length?'<span class="tag r">⚠ مرضي</span>':''}</a>`).join(''):'<div class="empty">مفيش مرضى. اضغط + لإضافة مريض.</div>'};
+$('#lst').innerHTML=l.length?l.map(p=>`<a class="item" href="#/p/${p.id}">${fno(p,'sm')}<div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.phone||'')} ${ageStr(p)?'· '+ageStr(p):''} · ${esc(bname(p.branch))}</div></div>${(p.medical||[]).length?'<span class="tag r">⚠ مرضي</span>':''}</a>`).join(''):'<div class="empty">مفيش مرضى. اضغط + لإضافة مريض.</div>'};
 $('#q').oninput=draw;$('#q').onkeydown=e=>{if(e.key==='Enter'){const q=norm($('#q').value.trim());const x=exact(q);if(x.length===1)location.hash='#/p/'+x[0].id;e.target.blur()}};const pq=sessionStorage.getItem('pq');if(pq){sessionStorage.removeItem('pq');$('#q').value=pq;draw();const x=exact(norm(pq));if(x.length===1){location.hash='#/p/'+x[0].id;return}}else draw();fab(()=>patientForm())}
 async function vPatient(app,id,tab){
 const p=await get('patients',id);if(!p){app.innerHTML='<div class="empty">المريض مش موجود</div>';return}
@@ -199,12 +231,12 @@ $('#ttl').textContent=p.name;
 const T=[['info','البيانات'],['visits','الزيارات ('+mv.length+')'],['files','الصور والأشعة ('+mf.length+')'],['pay','الحساب']];
 let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
 if(tab==='info'){
-h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${p.dob?'· '+age(p.dob):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>${waBtn(p.phone,'sm')}`:''}</div></div>
+h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${ageStr(p)?'· '+ageStr(p):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>${waBtn(p.phone,'sm')}`:''}</div></div>
 <div class="card"><div class="s">الشكوى</div><div>${esc(p.complaint||'—')}</div></div>
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
-if(tab==='visits'){h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">سن ${esc(v.teeth)}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
+if(tab==='visits'){h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">أسنان ${esc(teethLabel(v.teeth))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
 h+='<button class="btn" id="nv">+ زيارة جديدة</button>'}
 if(tab==='files'){h+=mf.length?`<div class="imgs">${mf.map(f=>`<figure data-f="${f.id}"><img data-b="${f.id}" alt=""><figcaption><b>${esc(f.type)}</b><br>${f.date}${f.note?'<br>'+esc(f.note):''}</figcaption></figure>`).join('')}</div>`:'<div class="empty">مفيش صور</div>';
 h+='<br><button class="btn" id="nf">+ إضافة صور / أشعة</button>'}
@@ -220,7 +252,7 @@ B('#nf',()=>fileForm(p));
 B('#np',()=>form('تسجيل دفعة',[{k:'amount',l:'المبلغ',t:'number'},{k:'date',l:'التاريخ',t:'date'},{k:'note',l:'ملاحظة'}],{date:today()},async o=>{if(!o.amount)return;await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:id,branch:p.branch,...o});render()}));
 app.querySelectorAll('img[data-b]').forEach(async im=>{const f=mf.find(x=>x.id===im.dataset.b);if(f.mime.startsWith('image/'))im.src=URL.createObjectURL(f.blob);else{im.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="130" height="110"><rect width="130" height="110" fill="#334"/><text x="65" y="60" fill="#fff" font-size="16" text-anchor="middle">ملف</text></svg>')}});
 app.querySelectorAll('figure[data-f]').forEach(fg=>fg.onclick=()=>viewFile(mf.find(x=>x.id===fg.dataset.f)))}
-function visitForm(p,v){const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'teeth',l:'رقم السن / المنطقة'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
+function visitForm(p,v){const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
 if(!v)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
 form(v?'تعديل زيارة':'زيارة جديدة',F,v||{date:today(),proc:PROCS[0]},async o=>{
 const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};await put('visits',r);
