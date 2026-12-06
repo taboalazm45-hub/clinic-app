@@ -196,13 +196,13 @@ function fab(fn){const b=document.createElement('button');b.className='btn fab';
 /* ---------- patient helpers ---------- */
 const PF=[{k:'name',l:'الاسم',req:1},{k:'fileNo',l:'رقم الملف الورقي (اختياري، لا يتكرر في نفس الفرع)',t:'num'},{k:'phone',l:'التليفون',t:'tel'},{k:'age',l:'السن بالسنين',t:'num'},{k:'gender',l:'النوع',t:'sel',o:['ذكر','أنثى']},
 {k:'branch',l:'الفرع',t:'sel',o:[]},{k:'job',l:'الوظيفة / العنوان'},{k:'complaint',l:'الشكوى الرئيسية',t:'area'},
-{k:'medical',l:'التاريخ المرضي',t:'chk',o:MED},{k:'medNotes',l:'تفاصيل مرضية / أدوية حالية',t:'area'},{k:'surgHx',l:'عمليات سابقة',t:'area'},{k:'dentalHx',l:'التاريخ السني',t:'area'},{k:'notes',l:'ملاحظات',t:'area'}];
+{k:'medical',l:'التاريخ المرضي',t:'chk',o:MED},{k:'medNotes',l:'تفاصيل مرضية / أدوية حالية',t:'area'},{k:'surgHx',l:'عمليات سابقة',t:'area'},{k:'dentalHx',l:'التاريخ السني',t:'area'},{k:'oldVisits',l:'هل يوجد زيارات قديمة؟',t:'sel',o:[['0','لا'],['1','نعم']]},{k:'notes',l:'ملاحظات',t:'area'}];
 function patientForm(p){const f=PF.map(x=>x.k==='branch'?{...x,o:branches.map(b=>[b.id,b.name])}:x);
 if(!branches.length){toast('ضيف فرع الأول من المزيد');location.hash='#/more';return}
-form(p?'تعديل بيانات المريض':'مريض جديد',f,p||{branch:BR!=='all'?BR:branches[0].id,gender:'ذكر'},async o=>{
+form(p?'تعديل بيانات المريض':'مريض جديد',f,p||{branch:BR!=='all'?BR:branches[0].id,gender:'ذكر',oldVisits:'0'},async o=>{
 o.fileNo=String(o.fileNo||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').replace(/^0+(?=\d)/,'');
 if(o.fileNo){const dup=(await all('patients')).find(x=>x.id!==(p&&p.id)&&x.branch===o.branch&&x.fileNo===o.fileNo);if(dup)throw new Error('رقم الملف '+o.fileNo+' مستخدم في نفس الفرع: '+dup.name)}
-const r={...(p||{id:uid(),created:Date.now()}),...o};await put('patients',r);toast('تم الحفظ');location.hash='#/p/'+r.id;render()})}
+const r={...(p||{id:uid(),created:Date.now()}),...o};await put('patients',r);toast('تم الحفظ');location.hash='#/p/'+r.id+(!p&&o.oldVisits==='1'?'/old':'');render()})}
 async function balance(pid,visits,txns){const fees=visits.filter(v=>v.patient===pid).reduce((s,v)=>s+(v.fee||0),0);
 const paid=txns.filter(t=>t.patient===pid&&t.type==='in').reduce((s,t)=>s+t.amount,0);return fees-paid}
 /* ---------- views ---------- */
@@ -244,21 +244,32 @@ const mf=fl.filter(f=>f.patient===id).sort((a,b)=>b.date.localeCompare(a.date));
 const mt=tl.filter(t=>t.patient===id);const bal=await balance(id,vis,tl);
 $('#ttl').textContent=p.name;
 const T=[['info','البيانات'],['visits','الزيارات ('+mv.length+')'],['files','الصور والأشعة ('+mf.length+')'],['pay','الحساب']];
-let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</a>`).join('')}</div>`;
+let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${(tab===t[0]||(tab==='old'&&t[0]==='visits'))?'on':''}">${t[1]}</a>`).join('')}</div>`;
 if(tab==='info'){
 h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${ageStr(p)?'· '+ageStr(p):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>${waBtn(p.phone,'sm')}`:''}</div></div>
 <div class="card"><div class="s">الشكوى</div><div>${esc(p.complaint||'—')}</div></div>
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
-if(tab==='visits'){h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
-h+='<button class="btn" id="nv">+ زيارة جديدة</button>'}
+if(tab==='visits'){if(p.oldVisits===undefined)h+=`<div class="card"><b>هل يوجد زيارات قديمة؟</b><div class="s" style="margin-top:4px">لو عنده زيارات من قبل في ملف ورقي أو فرع قديم، تقدر تسجلها بتاريخها.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ovyes" style="flex:1">نعم</button><button class="btn o" id="ovno" style="flex:1">لا</button></div></div>`;
+h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
+h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="nv" style="flex:1">+ زيارة جديدة</button><a class="btn o" href="#/p/'+id+'/old" style="flex:1;text-decoration:none;text-align:center">+ زيارة قديمة</a></div>'}
+if(tab==='old'){h+=`<div class="card"><div class="row"><b class="grow">زيارات قديمة · ${esc(p.name)}</b><a class="btn o sm" href="#/p/${id}/visits" style="text-decoration:none">رجوع للزيارات</a></div><div class="s" style="margin-top:6px">سجّل زيارة واحدة كل مرة بتاريخها القديم. بتتحفظ في نفس ملف المريض وبتظهر في سجل الزيارات بالترتيب.</div></div>
+<div class="card"><label for="ov_date">تاريخ الزيارة</label><input id="ov_date" type="date"><label for="ov_proc">الإجراء</label><select id="ov_proc">${PROCS.map(x=>`<option>${esc(x)}</option>`).join('')}</select><label>الأسنان (اختار من المخطط)</label><div class="tc" id="ov_teeth" data-v=""></div><label for="ov_details">تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)</label><textarea id="ov_details"></textarea><label for="ov_fee">الأتعاب</label><input id="ov_fee" type="number" inputmode="decimal" step="any"><label for="ov_next">موعد المتابعة (اختياري)</label><input id="ov_next" type="date"><button class="btn" id="ov_save" style="width:100%;margin-top:12px">حفظ الزيارة</button></div>
+<h2>الزيارات المسجلة (${mv.length})</h2>${mv.length?mv.map(v=>`<div class="card"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}</div>`).join(''):'<div class="empty">مفيش زيارات لسه</div>'}`}
 if(tab==='files'){h+=mf.length?`<div class="imgs">${mf.map(f=>`<figure data-f="${f.id}"><img data-b="${f.id}" alt=""><figcaption><b>${esc(f.type)}</b><br>${f.date}${f.note?'<br>'+esc(f.note):''}</figcaption></figure>`).join('')}</div>`:'<div class="empty">مفيش صور</div>';
 h+='<br><button class="btn" id="nf">+ إضافة صور / أشعة</button>'}
 if(tab==='pay'){h+=`<div class="card"><div class="s">المتبقي على المريض</div><b style="font-size:24px" class="${bal>0?'neg':'pos'}">${money(bal)}</b></div>
 ${mt.sort((a,b)=>b.date.localeCompare(a.date)).map(t=>`<div class="item"><div class="grow"><div class="n">${t.type==='in'?'دفعة':'مصروف'}</div><div class="s">${t.date} ${esc(t.note||'')}</div></div><b class="pos">${money(t.amount)}</b></div>`).join('')}<button class="btn" id="np">+ تسجيل دفعة</button>`}
 app.innerHTML=h;
 const B=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+B('#ovyes',async()=>{await put('patients',{...p,oldVisits:'1'});location.hash='#/p/'+id+'/old'});
+B('#ovno',async()=>{await put('patients',{...p,oldVisits:'0'});render()});
+if(tab==='old'){const tc=$('#ov_teeth');if(tc)toothChart(tc);
+B('#ov_save',async()=>{const d=$('#ov_date').value;if(!d){toast('اكتب تاريخ الزيارة');return}
+const tcx=$('#ov_teeth');const pm={};tcx.querySelectorAll('.tp').forEach(s=>{pm[s.dataset.t]=s.value});
+await put('visits',{id:uid(),patient:id,branch:p.branch,date:d,proc:$('#ov_proc').value,teeth:(tcx.dataset.v||'').trim(),toothProcs:pm,details:$('#ov_details').value.trim(),fee:parseFloat($('#ov_fee').value)||0,next:$('#ov_next').value||''});
+toast('تم حفظ الزيارة');render()})}
 B('#ed',()=>patientForm(p));
 B('#dl',()=>confirmDel('هيتم حذف المريض وكل زياراته وصوره. متأكد؟',async()=>{for(const v of vis.filter(v=>v.patient===id))await del('visits',v.id);for(const f of mf)await del('files',f.id);for(const t of mt)await del('txns',t.id);await del('patients',id);location.hash='#/patients'}));
 B('#nv',()=>visitForm(p));
