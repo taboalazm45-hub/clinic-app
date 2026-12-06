@@ -477,7 +477,7 @@ ${ts.length?rows:`<div class="s" style="color:#c8453a;margin:10px 0">علّم ع
 <div class="chk" id="cst">${pillH('stage','1',st.stage==='1','الزيارة الأولى: التحضير و المقاس')}${pillH('stage','2',st.stage==='2','الزيارة التانية: التركيب')}</div>
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
-el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{keepNote();const k=b.dataset.k;
+el.querySelectorAll('.pill,[data-k]').forEach(b=>b.onclick=()=>{keepNote();const k=b.dataset.k;
 if(k==='mode')st.mode=b.dataset.v;else if(k==='stage')st.stage=b.dataset.v;else if(k==='tobridge')st.mode='2';
 else if(k==='keepone'){const tc=document.querySelector('.tc');const A=ARCH_ORDER[(ts[0]||'')[0]]||[];const srt=ts.slice().sort((x,y)=>A.indexOf(x)-A.indexOf(y));const keep=srt[0];
 if(tc){tc.querySelectorAll('.tt.on').forEach(x=>{if(x.dataset.t!==keep)x.click()});const kb=tc.querySelector('.tt[data-t="'+keep+'"]');if(kb&&!kb.classList.contains('on'))kb.click()}
