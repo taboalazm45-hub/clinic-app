@@ -63,13 +63,19 @@ label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
 .tm{display:flex;gap:8px;margin-bottom:8px}
 .tmb{flex:1;background:#fff;border:1px solid var(--l);color:var(--m);border-radius:10px;padding:8px;font-family:inherit;font-size:13px}
 .tmb.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
-.tchart{display:flex;flex-direction:column;gap:6px}
-.tq{display:flex;align-items:center;gap:6px}
-.tq>span{font-size:10px;color:var(--m);width:54px;flex:none;line-height:1.15}
-.tr{display:flex;gap:3px;flex:1;min-width:0}
-.tt{flex:1;min-width:0;background:#fff;border:1px solid var(--l);color:var(--t);border-radius:8px;padding:8px 0;font-family:inherit;font-size:11px;line-height:1}
+.tchart{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--p);border-radius:14px;overflow:hidden;background:#fff}
+.tq{padding:6px 5px 8px}
+.tq.ur,.tq.lr{border-left:1.5px solid var(--p)}
+.tq.ur,.tq.ul{border-bottom:1.5px solid var(--p)}
+.ql{display:block;font-size:9px;color:var(--m);text-align:center;margin-bottom:4px}
+.tr{display:flex;gap:2px}
+.tt{flex:1;min-width:0;background:#fff;border:1px solid var(--l);border-radius:6px;padding:9px 0;font-family:inherit;font-size:11px;line-height:1;color:var(--t)}
 .tt.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
 .tsel{margin-top:8px;font-size:12px;color:var(--m);background:#f2f9f9;border-radius:10px;padding:8px 10px;min-height:34px}
+.tprocs{margin-top:8px}
+.tpr{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tpr>span{font-size:12px;flex:none;max-width:46%;line-height:1.2;color:var(--t)}
+.tpr select{flex:1;padding:8px;font-size:14px}
 .modal{position:fixed;inset:0;background:#06242a99;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .modal>div{background:var(--c);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
 .modal .acts{display:flex;gap:8px;margin-top:16px}.modal .acts .btn{flex:1}
@@ -136,27 +142,37 @@ return`<label for="${id}">${esc(f.l)}</label>`+h}
 function form(title,fields,vals,save,extra){vals=vals||{};
 const m=modal(`<h2 style="margin-top:0">${esc(title)}</h2>`+fields.map(f=>field(f,vals[f.k])).join('')+`<div class="acts"><button class="btn o" data-x>إلغاء</button><button class="btn" data-s>حفظ</button></div>`+(extra||''));
 m.querySelector('[data-x]').onclick=()=>m.remove();
-m.querySelectorAll('.tc').forEach(c=>toothChart(c));
+m.querySelectorAll('.tc').forEach(c=>toothChart(c,vals.toothProcs));
 m.querySelector('[data-s]').onclick=async()=>{const o={};for(const f of fields){const e=m.querySelector('#f_'+f.k);
-if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='teeth')o[f.k]=(e.dataset.v||'').trim();else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
+if(f.t==='chk')o[f.k]=[...e.querySelectorAll('input:checked')].map(i=>i.value);else if(f.t==='teeth'){o[f.k]=(e.dataset.v||'').trim();const pm={};e.querySelectorAll('.tp').forEach(s=>{pm[s.dataset.t]=s.value});o.toothProcs=pm;}else if(f.t==='number')o[f.k]=e.value===''?0:parseFloat(e.value);else o[f.k]=e.value.trim()}
 if(fields[0].req&&!o[fields[0].k]){toast('الاسم مطلوب');return}
 try{await save(o)}catch(e){toast(e.message);return}m.remove()};return m}
 function confirmDel(msg,fn){const m=modal(`<p>${esc(msg)}</p><div class="acts"><button class="btn o" data-x>لا</button><button class="btn d" data-s>حذف</button></div>`);
 m.querySelector('[data-x]').onclick=()=>m.remove();m.querySelector('[data-s]').onclick=async()=>{await fn();m.remove()}}
 /* ---------- tooth chart ---------- */
 const QN={UR:'علوي يمين',UL:'علوي شمال',LL:'سفلي شمال',LR:'سفلي يمين'};
-const PERM={UR:['18','17','16','15','14','13','12','11'],UL:['21','22','23','24','25','26','27','28'],LR:['48','47','46','45','44','43','42','41'],LL:['31','32','33','34','35','36','37','38']};
+const PERM={UR:[8,7,6,5,4,3,2,1],UL:[1,2,3,4,5,6,7,8],LR:[8,7,6,5,4,3,2,1],LL:[1,2,3,4,5,6,7,8]};
 const PRIM={UR:['E','D','C','B','A'],UL:['A','B','C','D','E'],LR:['E','D','C','B','A'],LL:['A','B','C','D','E']};
-function teethLabel(s){if(!s)return'';return String(s).split(',').map(t=>{t=t.trim();if(!t)return'';const m=t.match(/^(UR|UL|LL|LR)-([A-E])$/);return m?m[2]+' ('+QN[m[1]]+')':t}).filter(Boolean).join('، ')}
-function toothChart(el){
-const sel=new Set(String(el.dataset.v||'').split(',').map(x=>x.trim()).filter(Boolean));
+const FDI={};(function(){const L='ABCDE';for(let n=1;n<=8;n++){FDI[10+n]='UR-'+n;FDI[20+n]='UL-'+n;FDI[30+n]='LL-'+n;FDI[40+n]='LR-'+n;FDI[50+n]='UR-'+L[n-1];FDI[60+n]='UL-'+L[n-1];FDI[70+n]='LL-'+L[n-1];FDI[80+n]='LR-'+L[n-1]}})();
+const normT=t=>String(t).trim().replace(/^\d\d$/,c=>FDI[+c]||c);
+const teethCodes=s=>String(s||'').split(',').map(normT).filter(Boolean);
+function teethLabel(s){if(!s)return'';return teethCodes(s).map(t=>{const m=t.match(/^(UR|UL|LL|LR)-([1-8A-E])$/);return m?m[2]+' ('+QN[m[1]]+')':t}).join('، ')}
+function teethWithProcs(v){const tp=v.toothProcs||{};return teethCodes(v.teeth).map(c=>{const p=tp[c]||'';return p?teethLabel(c)+' — '+p:teethLabel(c)}).join(' · ')}
+function toothChart(el,init){
+const sel=new Set(teethCodes(el.dataset.v));
+const picks={};if(init)Object.keys(init).forEach(k=>{picks[normT(k)]=init[k]});
 let mode='perm';
-const sum=()=>{el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel');if(t)t.textContent=sel.size?'المختار: '+teethLabel([...sel].join(',')):'مفيش أسنان مختارة'};
+const curProc=()=>{const s=document.querySelector('#f_proc');return s?s.value:PROCS[0]};
+const rows=()=>{const box=el.querySelector('.tprocs');if(!box)return;
+[...sel].forEach(c=>{if(picks[c]===undefined)picks[c]=curProc()});
+box.innerHTML=[...sel].map(c=>`<div class="tpr"><span>${esc(teethLabel(c))}</span><select class="tp" data-t="${esc(c)}">${PROCS.map(p=>`<option${p===picks[c]?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`).join('');
+box.querySelectorAll('.tp').forEach(s=>s.onchange=()=>{picks[s.dataset.t]=s.value})};
+const sum=()=>{el.dataset.v=[...sel].join(',');const t=el.querySelector('.tsel');if(t)t.textContent=sel.size?'المختار: '+teethLabel([...sel].join(',')):'مفيش أسنان مختارة';rows()};
 const draw=()=>{
 const g=mode==='perm'?PERM:PRIM;
-const cell=(q,t)=>{const code=mode==='perm'?t:q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
-const blk=q=>`<div class="tq"><span>${QN[q]}</span><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
-el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UR')}${blk('UL')}${blk('LR')}${blk('LL')}</div><div class="tsel"></div>`;
+const cell=(q,t)=>{const code=q+'-'+t;return `<button type="button" class="tt${sel.has(code)?' on':''}" data-t="${code}">${t}</button>`};
+const blk=q=>`<div class="tq ${q.toLowerCase()}"><span class="ql">${QN[q]}</span><div class="tr">${g[q].map(t=>cell(q,t)).join('')}</div></div>`;
+el.innerHTML=`<div class="tm"><button type="button" class="tmb${mode==='perm'?' on':''}" data-m="perm">أسنان دائمة</button><button type="button" class="tmb${mode==='prim'?' on':''}" data-m="prim">أسنان لبني</button></div><div class="tchart">${blk('UR')}${blk('UL')}${blk('LR')}${blk('LL')}</div><div class="tsel"></div><div class="tprocs"></div>`;
 el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
 el.querySelectorAll('.tt').forEach(b=>b.onclick=()=>{const c=b.dataset.t;if(sel.has(c))sel.delete(c);else sel.add(c);b.classList.toggle('on');sum()});
 sum();};
@@ -210,7 +226,7 @@ app.innerHTML=`<div class="qs" style="margin-bottom:12px"><input id="hq" inputmo
 const go=()=>{const v=$('#hq').value.trim();if(!v)return;sessionStorage.setItem('pq',v);location.hash='#/patients'};$('#hg').onclick=go;$('#hq').onkeydown=e=>{if(e.key==='Enter')go()};
 if(PEND)app.insertAdjacentHTML('afterbegin',`<a class="item" href="#/book" style="border-color:var(--r)"><div class="grow"><div class="n">📥 ${PEND} حجز جديد مستني موافقتك</div></div><span class="tag r">فتح</span></a>`);
 if(!branches.length)app.innerHTML='<div class="card"><b>أهلاً دكتور 👋</b><p>ابدأ بإضافة أول فرع، وبعدها ضيف المرضى.</p><a class="btn" href="#/more" style="text-decoration:none;display:inline-block">إضافة فرع</a></div>'+app.innerHTML}
-function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · أسنان '+esc(teethLabel(v.teeth)):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
+function vItem(v,ps){const p=ps.get(v.patient)||{name:'؟'};return`<a class="item" href="#/p/${v.patient}/visits"><div class="grow"><div class="n">${esc(p.name)}</div><div class="s">${esc(v.proc)}${v.teeth?' · '+esc(teethWithProcs(v)):''} · ${esc(bname(v.branch))}</div></div><span class="s">${v.date}</span></a>`}
 async function vPatients(app){
 const [pts,vis]=await Promise.all([all('patients'),all('visits')]);
 const last=new Map();vis.forEach(v=>{if(!last.has(v.patient)||last.get(v.patient)<v.date)last.set(v.patient,v.date)});
@@ -236,7 +252,7 @@ h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
-if(tab==='visits'){h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">أسنان ${esc(teethLabel(v.teeth))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
+if(tab==='visits'){h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
 h+='<button class="btn" id="nv">+ زيارة جديدة</button>'}
 if(tab==='files'){h+=mf.length?`<div class="imgs">${mf.map(f=>`<figure data-f="${f.id}"><img data-b="${f.id}" alt=""><figcaption><b>${esc(f.type)}</b><br>${f.date}${f.note?'<br>'+esc(f.note):''}</figcaption></figure>`).join('')}</div>`:'<div class="empty">مفيش صور</div>';
 h+='<br><button class="btn" id="nf">+ إضافة صور / أشعة</button>'}
