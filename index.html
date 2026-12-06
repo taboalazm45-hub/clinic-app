@@ -249,14 +249,17 @@ const mf=fl.filter(f=>f.patient===id).sort((a,b)=>b.date.localeCompare(a.date));
 const mt=tl.filter(t=>t.patient===id);const bal=await balance(id,vis,tl);
 $('#ttl').textContent=p.name;
 const T=[['info','البيانات'],['visits','الزيارات ('+mv.length+')'],['files','الصور والأشعة ('+mf.length+')'],['pay','الحساب']];
-let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${(tab===t[0]||(tab==='old'&&t[0]==='visits'))?'on':''}">${t[1]}</a>`).join('')}</div>`;
+let openC=[];let h=`<div class="tabs">${T.map(t=>`<a href="#/p/${id}/${t[0]}" class="${(tab===t[0]||(tab==='old'&&t[0]==='visits'))?'on':''}">${t[1]}</a>`).join('')}</div>`;
 if(tab==='info'){
 h+=`<div class="card"><div class="fbig">${fno(p)}<div class="grow"><div class="n" style="font-size:19px;font-weight:700">${esc(p.name)}</div><div class="s">${esc(p.gender||'')} ${ageStr(p)?'· '+ageStr(p):''} · ${esc(bname(p.branch))}</div></div>${p.phone?`<a class="btn sm" href="tel:${esc(p.phone)}" style="text-decoration:none">📞</a>${waBtn(p.phone,'sm')}`:''}</div></div>
 <div class="card"><div class="s">الشكوى</div><div>${esc(p.complaint||'—')}</div></div>
 <div class="card"><div class="s">التاريخ المرضي</div><div>${(p.medical||[]).map(x=>`<span class="tag r">${esc(x)}</span>`).join('')||'لا يوجد'}</div>${p.medNotes?`<div style="margin-top:6px">${esc(p.medNotes)}</div>`:''}</div>
 ${['surgHx:عمليات سابقة','dentalHx:التاريخ السني','job:الوظيفة / العنوان','notes:ملاحظات'].map(x=>{const[k,l]=x.split(':');return p[k]?`<div class="card"><div class="s">${l}</div><div>${esc(p[k])}</div></div>`:''}).join('')}
 <div class="row"><button class="btn" id="ed">تعديل</button><button class="btn d" id="dl">حذف المريض</button></div>`}
-if(tab==='visits'){if(p.oldVisits===undefined)h+=`<div class="card"><b>هل يوجد زيارات قديمة؟</b><div class="s" style="margin-top:4px">لو عنده زيارات من قبل في ملف ورقي أو فرع قديم، تقدر تسجلها بتاريخها.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ovyes" style="flex:1">نعم</button><button class="btn o" id="ovno" style="flex:1">لا</button></div></div>`;
+if(tab==='visits'){const cors={};mv.forEach(v=>{if(v.courseId){(cors[v.courseId]=cors[v.courseId]||[]).push(v)}});
+openC=Object.keys(cors).map(k=>{const a=cors[k];if(a.some(v=>v.courseDone))return null;const f=a.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')))[0];return {id:k,v:f}}).filter(Boolean);
+h+=openC.map(c=>`<div class="card" style="background:#fff6e0;border-color:#f2b84b"><b>${esc(c.v.proc)} — لسه مفتوح</b><div class="s" style="margin-top:4px">${c.v.teeth?esc(teethWithProcs(c.v)):'من غير سن محدد'} · ${esc(fillSummary(c.v))}</div><div class="s" style="margin-top:4px">التالي: الزيارة التانية (حشو) — بتتسجل بتاريخ اليوم اللي هيرجع فيه.</div><button class="btn sm" data-cont="${c.id}" style="margin-top:8px">تسجيل الزيارة التانية</button></div>`).join('');
+if(p.oldVisits===undefined)h+=`<div class="card"><b>هل يوجد زيارات قديمة؟</b><div class="s" style="margin-top:4px">لو عنده زيارات من قبل في ملف ورقي أو فرع قديم، تقدر تسجلها بتاريخها.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="ovyes" style="flex:1">نعم</button><button class="btn o" id="ovno" style="flex:1">لا</button></div></div>`;
 h+=mv.length?mv.map(v=>`<div class="card" data-v="${v.id}"><div class="row"><div class="grow"><b>${esc(v.proc)}</b>${v.teeth?` <span class="tag">${esc(teethWithProcs(v))}</span>`:''}<div class="s">${v.date} · ${esc(bname(v.branch))}</div></div><div class="s">${money(v.fee)}</div></div>${v.details?`<div style="margin-top:6px;white-space:pre-wrap">${esc(v.details)}</div>`:''}${v.next?`<div class="s" style="margin-top:6px">المتابعة: ${v.next}</div>`:''}${(v.fillVisits||v.fillClass||v.fillMat)?`<div class="s" style="margin-top:6px">${esc(fillSummary(v))}</div>`:''}${v.note?`<div class="note-imp"><b>ملاحظة مهمة: </b>${esc(v.note)}</div>`:''}<button class="btn o sm" data-edv="${v.id}" style="margin-top:8px">تعديل</button></div>`).join(''):'<div class="empty">مفيش زيارات</div>';
 h+='<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="nv" style="flex:1">+ زيارة جديدة</button><a class="btn o" href="#/p/'+id+'/old" style="flex:1;text-decoration:none;text-align:center">+ زيارة قديمة</a></div>'}
 if(tab==='old'){h+=`<div class="card"><div class="row"><b class="grow">زيارات قديمة · ${esc(p.name)}</b><a class="btn o sm" href="#/p/${id}/visits" style="text-decoration:none">رجوع للزيارات</a></div><div class="s" style="margin-top:6px">سجّل زيارة واحدة كل مرة بتاريخها القديم. بتتحفظ في نفس ملف المريض وبتظهر في سجل الزيارات بالترتيب.</div></div>
@@ -278,6 +281,8 @@ toast('تم حفظ الزيارة');render()})}
 B('#ed',()=>patientForm(p));
 B('#dl',()=>confirmDel('هيتم حذف المريض وكل زياراته وصوره. متأكد؟',async()=>{for(const v of vis.filter(v=>v.patient===id))await del('visits',v.id);for(const f of mf)await del('files',f.id);for(const t of mt)await del('txns',t.id);await del('patients',id);location.hash='#/patients'}));
 B('#nv',()=>visitForm(p));
+app.querySelectorAll('[data-cont]').forEach(b=>b.onclick=()=>{const c=openC.find(x=>x.id===b.dataset.cont);if(!c)return;const f=c.v;
+visitForm(p,{id:uid(),patient:p.id,branch:p.branch,date:today(),proc:f.proc,teeth:f.teeth,toothProcs:f.toothProcs,fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII,courseId:c.id,courseTotal:2},true)});
 app.querySelectorAll('[data-edv]').forEach(b=>b.onclick=()=>visitForm(p,mv.find(v=>v.id===b.dataset.edv)));
 B('#nf',()=>fileForm(p));
 B('#np',()=>form('تسجيل دفعة',[{k:'amount',l:'المبلغ',t:'number'},{k:'date',l:'التاريخ',t:'date'},{k:'note',l:'ملاحظة'}],{date:today()},async o=>{if(!o.amount)return;await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:id,branch:p.branch,...o});render()}));
@@ -313,12 +318,15 @@ const t=el.querySelector('#fnote');if(t)st.note=t.value;
 const k=b.dataset.k;if(k==='v')st.visits=b.dataset.v;else if(k==='s')st.stage=b.dataset.v;else if(k==='m')st.mat=b.dataset.v;else if(k==='c')st.cls=b.dataset.v;else if(k==='x')st.cls2=b.dataset.v;
 draw()})};
 draw()}
-function visitForm(p,v){const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'fill',l:'',t:'fill'},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
-if(!v)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
-form(v?'تعديل زيارة':'زيارة جديدة',F,v||{date:today(),proc:PROCS[0]},async o=>{
-const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};await put('visits',r);
+function visitForm(p,v,asNew){const isNew=!v||asNew;const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'fill',l:'',t:'fill'},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
+if(isNew)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
+form(isNew?'زيارة جديدة':'تعديل زيارة',F,v||{date:today(),proc:PROCS[0]},async o=>{
+const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};
+if(/^حشو/.test(r.proc)&&r.fillVisits==='2'){r.courseId=r.courseId||uid();r.courseTotal=2;r.courseDone=(r.fillStage==='2')}
+else{delete r.courseId;delete r.courseTotal;delete r.courseDone}
+await put('visits',r);
 if(pn>0)await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:p.id,visit:r.id,branch:p.branch,amount:pn,date:o.date,note:o.proc});
-if(v){const del_=document;}render()},v?`<button class="btn d" id="dv" style="width:100%;margin-top:10px">حذف الزيارة</button>`:'');
+render()},isNew?'':`<button class="btn d" id="dv" style="width:100%;margin-top:10px">حذف الزيارة</button>`);
 const d=document.getElementById('dv');if(d)d.onclick=()=>confirmDel('حذف الزيارة؟',async()=>{await del('visits',v.id);document.querySelector('.modal')&&document.querySelectorAll('.modal').forEach(m=>m.remove());render()})}
 async function compress(file){if(!file.type.startsWith('image/'))return file;
 try{const bm=await createImageBitmap(file);const M=2400,s=Math.min(1,M/Math.max(bm.width,bm.height));
