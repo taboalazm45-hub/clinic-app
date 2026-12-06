@@ -541,6 +541,7 @@ if(o.app!=='clinic')throw new Error('ملف غير صحيح');
 for(const s of STORES){for(const r of o[s]||[]){if(s==='files'&&typeof r.blob==='string')r.blob=await (await fetch(r.blob)).blob();if(s==='files'&&!(r.blob instanceof Blob))continue;await put(s,r)}}toast('تم الاستيراد')}
 async function vMore(app){const lb=localStorage.getItem('lastBackup');
 app.innerHTML=`<h2 style="margin-top:0">الفروع (${branches.length})</h2>${branches.map(b=>`<div class="item"><div class="grow"><div class="n">${esc(b.name)}</div><div class="s">${esc(b.place||'')}</div></div><button class="btn o sm" data-bk="${b.id}">🗓 حجز</button><button class="btn o sm" data-eb="${b.id}">✎</button></div>`).join('')}<button class="btn" id="nb">+ فرع جديد</button>
+<h2>تدقيق أرقام الأسنان</h2><div class="card"><div class="s">كل زيارة قديمة اتقرأ رقم سنها من نصها الأصلي، والنص الأصلي محفوظ جوه الزيارة. التدقيق بيقارن الاتنين ومش بيغيّر حاجة لوحده — إنت اللي بتقرر لكل زيارة.</div><div id="audbox" class="s" style="margin-top:8px">لسه ما اشتغلش.</div><button class="btn o sm" id="audrun" style="margin-top:8px">شغّل التدقيق</button></div>
 <h2>النسخ الاحتياطي</h2><div class="card"><p class="s">البيانات محفوظة على الجهاز ده بس. خد نسخة احتياطية مشفّرة بكلمة سر بشكل دوري، وخزّنها على جهاز أو فلاشة مؤمّنة. متبعتهاش على واتساب أو إيميل أو درايف عادي، لأنها بيانات مرضى. آخر نسخة: ${lb||'لسه'}</p>
 <div class="row" style="flex-wrap:wrap"><button class="btn" id="e1">نسخة كاملة (مع الصور)</button><button class="btn o" id="e2">بدون صور (خفيفة)</button></div>
 <label>استرجاع من نسخة</label><input type="file" id="imp" accept=".json,application/json"></div>
@@ -550,6 +551,17 @@ $('#nb').onclick=()=>form('فرع جديد',F,{},async o=>{await put('branches',
 app.querySelectorAll('[data-eb]').forEach(b=>b.onclick=()=>{const x=branches.find(y=>y.id===b.dataset.eb);form('تعديل فرع',F,x,async o=>{await put('branches',{...x,...o});render()})});
 app.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>bookSettings(branches.find(y=>y.id===b.dataset.bk)));
 $('#e1').onclick=()=>exportAll(true);$('#e2').onclick=()=>exportAll(false);
+const showAudit=async(run)=>{const box=$('#audbox');if(!box)return;
+let a=null;try{a=JSON.parse(localStorage.getItem(AUDIT_KEY)||'null')}catch(e){a=null}
+if(run||!a){box.textContent='بيدوّر...';a=await auditTeeth()}
+if(!a){box.textContent='مفيش نتيجة';return}
+let h=`<div>زيارات اتفحصت: <b>${a.checked}</b> · مطابقة: <b>${a.checked-a.mismatch}</b> · فيها اختلاف: <b>${a.mismatch}</b></div>`;
+if(a.mismatch){h+=a.rows.slice(0,60).map(r=>`<div class="card" style="margin:8px 0;background:#fff"><div class="s">النص الأصلي: ${esc(r.raw)}</div><div class="s">المسجل دلوقتي: ${esc(r.cur||'—')}</div><div class="s">قراءة النص الأصلي بالقواعد المشددة: ${esc(r.strict||'مفيش سن واضح')}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn o sm" data-rs="${r.id}">رجّع النص الأصلي</button>${r.strict?`<button class="btn sm" data-ap="${r.id}">طبّق القراءة المشددة</button>`:''}</div></div>`).join('')}
+box.innerHTML=h;
+box.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{await restoreTeeth(b.dataset.rs,a);showAudit(true)});
+box.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{await applyStrict(b.dataset.ap,a);showAudit(true)})};
+$('#audrun').onclick=()=>showAudit(true);
+showAudit(false);
 $('#imp').onchange=async e=>{try{await importAll(e.target.files[0]);render()}catch(x){toast('فشل: '+x.message)}}}
 /* ---------- cloud (Supabase) : bookings only ---------- */
 const SB='https://tvqqrkltuhpndtwsmglj.supabase.co',SK='sb_publishable_HQb-A1klzEvE_HSS53-Zpg_04FDzN8K';
@@ -627,7 +639,7 @@ await sb('branch_days?branch_id=eq.'+encodeURIComponent(br.id),{method:'DELETE'}
 if(ws.length)await sb('branch_days',{method:'POST',body:ws});
 toast('اتحفظ');showQR()}catch(e){toast(e.message)}}}
 /* ---------- data migration (tooth codes) ---------- */
-const MIG_KEY='migrated_v10',MIG_BACKUP='backup_v10_pre';
+const MIG_KEY='migrated_v10',MIG_BACKUP='backup_v10_pre',MIG_BACKUP2='backup_v11_pre',AUDIT_KEY='teeth_audit_v11';
 const A2E=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const QMAP={LL:'LL',LU:'UL',RL:'LR',RU:'UR'};
 function mapToothToken(t){
@@ -639,25 +651,51 @@ m=s.match(/^(UR|UL|LL|LR)([1-8A-E])$/);if(m)return m[1]+'-'+m[2];
 m=s.match(/^([1-4])([1-8])$/);if(m)return ({'1':'UR','2':'UL','3':'LL','4':'LR'})[m[1]]+'-'+m[2];
 m=s.match(/^([5-8])([1-5])$/);if(m)return ({'5':'UR','6':'UL','7':'LL','8':'LR'})[m[1]]+'-'+'ABCDE'[+m[2]-1];
 return null}
-function parseTeeth(raw){const src=A2E(raw);
-let work=src.replace(/\b([LR])\s+([LU])\s*-?\s*([0-9A-E])\b/gi,(m,a,b,c)=>a+b+c).replace(/([A-Za-z])\s*-?\s*([0-9])/g,(m,a,b)=>a+b).replace(/([A-Za-z])0+([1-9])/g,(m,a,b)=>a+b);
-const re=/UR-[1-8A-E]|UL-[1-8A-E]|LL-[1-8A-E]|LR-[1-8A-E]|(?:LL|LU|RL|RU)-?[1-8A-E]|(?:UR|UL|LL|LR)[1-8A-E]|[1-4][1-8]|[5-8][1-5]/gi;
-const codes=[];
-work=work.replace(re,m=>{const c=mapToothToken(m);if(c&&codes.indexOf(c)<0)codes.push(c);return ' '});
-const left=work.split(/[,،;\/|\+\-–\s]+/).map(x=>x.trim()).filter(x=>x&&x!=='و');
+const TOOTH_SEP=/[,،;\/|+\-–—\n\r\t ]+/;
+const TOOTH_CONN=/^(و|and)$/i;
+function normTok(t){return A2E(String(t==null?'':t)).trim().toUpperCase().replace(/[\s\-_]+/g,'')}
+function explicitTooth(t){const v=normTok(t);if(!v)return null;let m;
+if((m=v.match(/^(UR|UL|LL|LR)([1-8A-E])$/)))return m[1]+'-'+m[2];
+if((m=v.match(/^(LL|LU|RL|RU)([1-8A-E])$/)))return QMAP[m[1]]+'-'+m[2];
+return null}
+function fdiTooth(t){const v=normTok(t);if(!/^[0-9]{2}$/.test(v))return null;
+const q=+v[0],n=+v[1];
+if(q>=1&&q<=4&&n>=1&&n<=8)return ({1:'UR',2:'UL',3:'LL',4:'LR'})[q]+'-'+n;
+if(q>=5&&q<=8&&n>=1&&n<=5)return ({5:'UR',6:'UL',7:'LL',8:'LR'})[q]+'-'+'ABCDE'[n-1];
+return null}
+/* strict: whole tokens only. A bare 2-digit number is read as FDI only when every
+   other token in the text is a tooth code or a connector (a pure tooth list). */
+function parseTeeth(raw){const src=A2E(String(raw==null?'':raw));
+const pre=src.replace(/(UR|UL|LL|LR|LU|RL|RU)\s*[-\u2013\u2014_]\s*(?=[0-9A-E])/gi,(m,a)=>a);
+const toks=pre.split(TOOTH_SEP).map(x=>x.trim()).filter(Boolean);
+const exp=toks.map(explicitTooth);
+const rest=toks.filter((t,k)=>!exp[k]&&!TOOTH_CONN.test(t)&&!fdiTooth(t));
+const fdiOK=rest.length===0;
+const codes=[],left=[];
+toks.forEach((t,k)=>{let c=exp[k];if(!c&&fdiOK)c=fdiTooth(t);
+if(c){if(codes.indexOf(c)<0)codes.push(c)}
+else if(!TOOTH_CONN.test(t))left.push(t)});
 return {codes,left,src}}
 async function migrateV10(opts){opts=opts||{};
 if(!opts.force&&localStorage.getItem(MIG_KEY))return {skipped:true};
 const visits=await all('visits');
-try{localStorage.setItem(MIG_BACKUP,JSON.stringify({ts:new Date().toISOString(),visits}))}catch(e){}
+if(!visits.length){localStorage.setItem(MIG_KEY,new Date().toISOString());return {converted:0,notes:0,total:0}}
+/* snapshot first; if it cannot be written AND read back, do not touch anything */
+let snapOK=false;
+try{const payload=JSON.stringify({ts:new Date().toISOString(),v:2,count:visits.length,visits:visits});
+if(!localStorage.getItem(MIG_BACKUP2))localStorage.setItem(MIG_BACKUP2,payload);
+const back=localStorage.getItem(MIG_BACKUP2);
+const chk=back?JSON.parse(back):null;
+snapOK=!!(chk&&Array.isArray(chk.visits)&&chk.visits.length>=visits.length)}catch(e){snapOK=false}
+if(!snapOK)return {aborted:'snapshot'};
 let conv=0,noted=0;
 for(const v of visits){
-if(v.toothMigrated)continue;
+if(v.toothMigrated||v.teethRestored)continue;
 const raw=String(v.teethRaw!=null?v.teethRaw:(v.teeth==null?'':v.teeth));
 const r=parseTeeth(raw);const upd={...v,toothMigrated:1};
 if(raw.trim()){
 if(r.codes.length){upd.teethRaw=raw;upd.teeth=r.codes.join(',');if(r.left.length)upd.teethNote=r.left.join(' ');
-const tp=v.toothProcs||{};const np={};Object.keys(tp).forEach(k=>{const c=mapToothToken(k);np[c||k]=tp[k]});
+const tp=v.toothProcs||{};const np={};Object.keys(tp).forEach(k=>{const c=explicitTooth(k);np[c||k]=tp[k]});
 if(Object.keys(np).length)upd.toothProcs=np;conv++}
 else if(r.left.length){upd.teethNote=raw;noted++}}
 await put('visits',upd)}
@@ -666,8 +704,29 @@ for(const p of pts){if(p.oldVisits!==undefined)continue;
 if(visits.some(v=>v.patient===p.id&&v.date&&v.date<t0))await put('patients',{...p,oldVisits:'1'})}
 localStorage.setItem(MIG_KEY,new Date().toISOString());
 return {converted:conv,notes:noted,total:visits.length}}
+/* ---------- teeth audit (read-only) ---------- */
+async function auditTeeth(){const visits=await all('visits');const rows=[];let checked=0;
+for(const v of visits){if(!v.toothMigrated||v.teethRaw==null)continue;checked++;
+const r=parseTeeth(v.teethRaw);const strict=r.codes.join(',');const cur=String(v.teeth||'');
+if(strict!==cur)rows.push({id:v.id,date:v.date||'',raw:String(v.teethRaw),cur:cur,strict:strict})}
+const out={ts:new Date().toISOString(),checked:checked,mismatch:rows.length,rows:rows};
+try{localStorage.setItem(AUDIT_KEY,JSON.stringify(out))}catch(e){}
+return out}
+async function restoreTeeth(id,audit){const v=(await all('visits')).find(x=>x.id===id);if(!v)return toast('الزيارة مش موجودة');
+const row=audit&&audit.rows?audit.rows.find(r=>r.id===id):null;
+if(row&&String(v.teeth||'')!==row.cur)return toast('الزيارة اتغيرت بعد التدقيق — شغّل التدقيق تاني');
+if(v.teethRaw==null)return toast('مفيش نص أصلي محفوظ للزيارة دي');
+await put('visits',{...v,teeth:String(v.teethRaw),teethRestored:1});toast('تم رجوع النص الأصلي')}
+async function applyStrict(id,audit){const v=(await all('visits')).find(x=>x.id===id);if(!v)return toast('الزيارة مش موجودة');
+const row=audit&&audit.rows?audit.rows.find(r=>r.id===id):null;
+if(!row||!row.strict)return toast('مفيش قراءة واضحة للنص ده');
+if(String(v.teeth||'')!==row.cur)return toast('الزيارة اتغيرت بعد التدقيق — شغّل التدقيق تاني');
+await put('visits',{...v,teeth:row.strict});toast('تم تطبيق القراءة المشددة')}
 /* ---------- boot ---------- */
-openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();try{const mg=await migrateV10();if(mg&&(mg.converted||mg.notes))toast('تم تحديث أرقام الأسنان في '+mg.converted+' زيارة'+(mg.notes?' · '+mg.notes+' زيارة فيها كلام زي ما هو':''))}catch(e){}render();updPend();setInterval(updPend,60000);
+openDB().then(async()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();try{const mg=await migrateV10();
+if(mg&&mg.aborted)toast('التحديث مأخدش نسخة احتياطية مضمونة، فمفيش أي حاجة اتغيرت');
+else if(mg&&(mg.converted||mg.notes))toast('تم تحديث أرقام الأسنان في '+mg.converted+' زيارة'+(mg.notes?' · '+mg.notes+' زيارة فيها كلام زي ما هو':''))}catch(e){}
+try{await auditTeeth()}catch(e){}render();updPend();setInterval(updPend,60000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>{r.update();let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('.modal'))location.reload();had=true})}).catch(()=>{})}).catch(e=>{$('#app').textContent='المتصفح لا يدعم التخزين: '+e.message});
 </script>
 </body>
