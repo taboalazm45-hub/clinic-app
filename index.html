@@ -282,7 +282,7 @@ B('#ed',()=>patientForm(p));
 B('#dl',()=>confirmDel('هيتم حذف المريض وكل زياراته وصوره. متأكد؟',async()=>{for(const v of vis.filter(v=>v.patient===id))await del('visits',v.id);for(const f of mf)await del('files',f.id);for(const t of mt)await del('txns',t.id);await del('patients',id);location.hash='#/patients'}));
 B('#nv',()=>visitForm(p));
 app.querySelectorAll('[data-cont]').forEach(b=>b.onclick=()=>{const c=openC.find(x=>x.id===b.dataset.cont);if(!c)return;const f=c.v;
-const nx=isEndoProc(f.proc)?{endoStages:String(f.courseTotal||3),endoStage:String(Math.min((+f.endoStage||1)+1,f.courseTotal||3)),endoCanal:f.endoCanal,endoLen:f.endoLen,endoFile:f.endoFile,endoMat:f.endoMat,endoPost:f.endoPost}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
+const nx=isEndoProc(f.proc)?{endoStages:'2',endoStage:'2',endo:f.endo||{}}:{fillVisits:'2',fillStage:'2',fillMat:f.fillMat,fillClass:f.fillClass,fillClassII:f.fillClassII};
 visitForm(p,Object.assign({id:uid(),patient:p.id,branch:p.branch,date:today(),proc:f.proc,teeth:f.teeth,toothProcs:f.toothProcs,courseId:c.id,courseTotal:f.courseTotal||2},nx),true)});
 app.querySelectorAll('[data-edv]').forEach(b=>b.onclick=()=>visitForm(p,mv.find(v=>v.id===b.dataset.edv)));
 B('#nf',()=>fileForm(p));
@@ -291,23 +291,31 @@ app.querySelectorAll('img[data-b]').forEach(async im=>{const f=mf.find(x=>x.id==
 app.querySelectorAll('figure[data-f]').forEach(fg=>fg.onclick=()=>viewFile(mf.find(x=>x.id===fg.dataset.f)))}
 /* ---------- procedure panels (حشو عادي / علاج عصب) ---------- */
 const ENDO_CANALS=['Single canal','Buccal','Palatal','Mesio-buccal (MB)','Mesio-buccal 1 (MB1)','Mesio-buccal 2 (MB2)','Disto-buccal (DB)','Disto-buccal 1 (DB1)','Disto-buccal 2 (DB2)','Mesio-lingual (ML)','Disto-lingual (DL)','Distal','Middle mesial','MB + DB'];
+const ENDO_SIZES=[['Taper 4%',['20','25','30','35']],['Taper 6%',['25']],['Taper 2%',['45','50','55','60','70','80']]];
+const ENDO_POSTS=['بلا بوست','Yellow','Red','Blue','Black'];
+function sizeOpts(sel){return '<option value="">—</option>'+ENDO_SIZES.map(g=>'<optgroup label="'+g[0]+'">'+g[1].map(x=>'<option'+(String(sel)===x?' selected':'')+'>'+x+'</option>').join('')+'</optgroup>').join('')}
 const STAGE_AR=['الأولى','التانية','التالتة'];
 const isFillProc=p=>/^حشو/.test(p||''),isEndoProc=p=>/^علاج عصب/.test(p||'');
-function anteriorSel(){const el=document.querySelector('.tc');if(!el)return false;
-return teethCodes(el.dataset.v).some(function(c){const m=c.match(/^(UR|UL|LL|LR)-([1-8])$/);return m&&+m[2]<=3})}
 function fillSummary(v){const a=[];if(v.fillClass)a.push('Class '+v.fillClass+(v.fillClassII?' '+v.fillClassII:''));if(v.fillMat)a.push(v.fillMat);
 if(v.fillVisits==='2')a.push(v.fillStage==='2'?'الزيارة التانية: حشو':'الزيارة الأولى: فتح وتحضير');else if(v.fillVisits==='1')a.push('زيارة واحدة');return a.join(' · ')}
-function endoSummary(v){const a=[];if(v.endoCanal)a.push(v.endoCanal);if(v.endoLen)a.push('طول '+v.endoLen);if(v.endoFile)a.push('file '+v.endoFile);if(v.endoMat)a.push(v.endoMat);if(v.endoPost&&v.endoPost!=='بلا بوست')a.push('بوست '+v.endoPost);
-if(+v.endoStages>1)a.push('الزيارة '+(STAGE_AR[+v.endoStage-1]||''));else a.push('زيارة واحدة');return a.join(' · ')}
+function endoSummary(v){const a=[];const e=v.endo||{};const ks=Object.keys(e);
+ks.forEach(k=>{const d=e[k]||{};const cs=d.canals||[];const parts=cs.map(c=>{const b=[c.name||'قناة'];if(c.wl)b.push('WL '+c.wl);if(c.file)b.push('file '+c.file);if(c.gp)b.push('GP '+c.gp);if(c.ref)b.push('ref '+c.ref);return b.join(' ')});
+if(parts.length)a.push(teethLabel(k)+': '+parts.join(' + '));
+if(d.post&&d.post!=='بلا بوست')a.push(teethLabel(k)+' بوست '+d.post)});
+if(+v.endoStages>1)a.push('الزيارة '+(STAGE_AR[+v.endoStage-1]||'')+' من ٢');else if(!a.length)a.push('زيارة واحدة');
+return a.join(' · ')}
 function nextStepLabel(v){if(isFillProc(v.proc))return 'الزيارة التانية (حشو)';
-if(isEndoProc(v.proc)){const n=Math.min((+v.endoStage||1)+1,+v.courseTotal||3);return 'الزيارة '+(STAGE_AR[n-1]||'التالية')+' (علاج عصب)'}return 'الزيارة التالية'}
+if(isEndoProc(v.proc))return 'الزيارة التانية (علاج عصب)';return 'الزيارة التالية'}
 function readFill(el){if(!el||el.style.display==='none')return {};
 const g=sel=>{const b=el.querySelector(sel+' .pill.on');return b?b.dataset.v:''};
 const vis=g('#fv')||'1';const cls=g('#fc');
 return {fillVisits:vis,fillStage:vis==='2'?(g('#fs')||'1'):'',fillMat:g('#fm'),fillClass:cls,fillClassII:cls==='II'?(g('#f2')||''):'',note:(el.querySelector('#fnote')?el.querySelector('#fnote').value:'').trim()}}
-function readEndo(el){const q=s=>{const e=el.querySelector(s);return e?e.value:''};
-const more=el.querySelector('.pill[data-k="more"].on');const stage=el.querySelector('.pill[data-k="stage"].on');
-return {endoStages:(more&&more.dataset.v==='1')?'3':'1',endoStage:(stage&&stage.dataset.v)||'1',endoCanal:q('#ecanal'),endoLen:q('#elen'),endoFile:q('#efile'),endoMat:q('#emat'),endoPost:q('#epost'),note:(q('#fnote')||'').trim()}}
+function readEndo(el){const more=el.querySelector('.pill[data-k="more"].on');const stage=el.querySelector('.pill[data-k="stage"].on');
+let endo={};try{endo=JSON.parse(el.dataset.v||'{}')}catch(e){endo={}}
+const clean={};Object.keys(endo).forEach(k=>{const d=endo[k]||{};const cans=(d.canals||[]).filter(c=>c&&(c.name||c.wl||c.ref||c.file||c.gp));if(cans.length||(d.post&&d.post!=='بلا بوست'))clean[k]={canals:cans,post:d.post||''}});
+const more1=!!(more&&more.dataset.v==='1');const stg=more1?((stage&&stage.dataset.v)||'1'):'1';
+const nt=el.querySelector('#fnote');
+return {endoStages:more1?'2':'1',endoStage:stg,endo:clean,note:(nt?nt.value:'').trim()}}
 function readProc(el){if(!el||el.style.display==='none')return {};
 if(el.dataset.kind==='endo')return readEndo(el);return readFill(el)}
 function procPanel(el,init){init=init||{};const psel=document.querySelector('#f_proc');const p=psel?psel.value:'';
@@ -338,39 +346,53 @@ draw()})};
 window.__toothHook=null;draw()}
 function endoPanel(el,init){init=init||{};
 el.style.display='';
-const st={more:(+init.endoStages>1)?'1':'0',stage:String(init.endoStage||'1'),canal:init.endoCanal||'',len:init.endoLen||'',file:init.endoFile||'',mat:init.endoMat||'',post:init.endoPost||'بلا بوست',note:init.note||''};
-const pill=(k,v,on,txt)=>`<button type="button" class="pill${on?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
+const st={more:(+init.endoStages>1)?'1':'0',stage:String(init.endoStage||'1'),note:init.note||'',endo:JSON.parse(JSON.stringify(init.endo||{}))};
+let act=init.endoAct||'';
+const pillH=(k,v,on,txt)=>`<button type="button" class="pill${on?' on':''}" data-k="${k}" data-v="${v}">${txt}</button>`;
+const toothSel=()=>{const t=document.querySelector('.tc');return t?teethCodes(t.dataset.v||''):[]};
+const sync=()=>{el.dataset.v=JSON.stringify(st.endo)};
+const pick=()=>{const ts=toothSel();if(!ts.length){act='';return ''}if(!act||ts.indexOf(act)<0)act=ts[0];return act};
+const keepNote=()=>{const t=el.querySelector('#fnote');if(t)st.note=t.value};
+const draw=()=>{
+const ts=toothSel();const cur=pick();
+const chips=ts.length>1?`<div class="chk" id="etooth" style="margin:6px 0 10px">${ts.map(c=>`<button type="button" class="pill${c===cur?' on':''}" data-t="${c}">${teethLabel(c)}</button>`).join('')}</div>`:'';
+let body='';
+if(!cur){body=`<div class="s" style="color:#c8453a;margin:8px 0">علّم على السن الأول من المخطط تحت، وبعدها تظهر بيانات قنواته.</div>`}
+else{const d=st.endo[cur]||(st.endo[cur]={canals:[],post:''});
+ const rows=d.canals.map((r,i)=>`<div class="card" style="margin:8px 0;background:#fff;padding:10px">
+<div class="row" style="gap:6px;align-items:center"><b class="grow">قناة ${i+1}</b><button type="button" class="btn o sm" data-del="${i}">حذف</button></div>
+<label>القناة</label><select data-c="${i}" data-f="name"><option value="">اختار القناة</option>${ENDO_CANALS.map(c=>`<option${r.name===c?' selected':''}>${c}</option>`).join('')}</select>
+<label>Working length (مم)</label><input data-c="${i}" data-f="wl" type="number" inputmode="decimal" step="any" value="${esc(r.wl||'')}">
+<label>Reference point</label><input data-c="${i}" data-f="ref" value="${esc(r.ref||'')}">
+<label>مقاس الـ file</label><select data-c="${i}" data-f="file">${sizeOpts(r.file)}</select>
+<label>Gutta percha obturation size</label><select data-c="${i}" data-f="gp">${sizeOpts(r.gp)}</select></div>`).join('');
+ body=`${chips}${rows}<button type="button" class="btn o sm" id="ecadd" style="margin-top:6px">+ قناة</button>
+<label style="margin-top:12px">Fiber post · ${esc(teethLabel(cur))}</label><select id="epost">${ENDO_POSTS.map(x=>`<option${d.post===x?' selected':''}>${x}</option>`).join('')}</select>`}
 el.innerHTML=`<div class="card" style="margin:0;background:#f6fbfb">
-<div style="font-weight:700;font-size:14px;margin-bottom:8px">علاج عصب / علاج جذور</div>
-<div class="s" style="margin-bottom:6px">هتعمله في زيارة واحدة ولا أكتر؟</div>
-<div class="chk">${pill('more','0',st.more==='0','زيارة واحدة')}${pill('more','1',st.more==='1','أكتر من زيارة')}</div>
-<div id="estage" style="${st.more==='1'?'':'display:none'};margin-top:10px"><div class="s" style="margin-bottom:6px">الزيارة الحالية</div>
-<div class="chk">${['1','2','3'].map(n=>pill('stage',n,st.stage===n,'الزيارة '+STAGE_AR[+n-1])).join('')}</div></div>
-<div class="s" style="margin:12px 0 6px">بيانات القناة</div>
-<div id="ehint" class="s" style="display:none;color:#c8453a;margin-bottom:6px">علّم على سن أمامي (1 أو 2 أو 3) الأول عشان بيانات القناة تتفتح.</div>
-<div id="egate">
-<label>القناة</label><select id="ecanal"><option value="">اختار القناة</option>${ENDO_CANALS.map(c=>`<option${st.canal===c?' selected':''}>${c}</option>`).join('')}</select>
-<label>طول القناة (مم)</label><input id="elen" type="number" inputmode="decimal" step="any" value="${esc(st.len)}">
-<label>مقاس الـ file</label><input id="efile" type="number" inputmode="decimal" step="any" value="${esc(st.file)}">
-<label>نوع المادة</label><input id="emat" value="${esc(st.mat)}">
-<label>البوست</label><select id="epost">${['بلا بوست','أصفر','أحمر'].map(x=>`<option${st.post===x?' selected':''}>${x}</option>`).join('')}</select>
-</div>
+<div style="font-weight:700;font-size:14px;margin-bottom:8px">علاج جذور (علاج عصب / حشو عصب)</div>
+<div class="s" style="margin-bottom:6px">زيارة واحدة ولا أكتر؟</div>
+<div class="chk" id="emore">${pillH('more','0',st.more==='0','زيارة واحدة')}${pillH('more','1',st.more==='1','أكتر من زيارة')}</div>
+${st.more==='1'?`<div style="margin-top:10px"><div class="s" style="margin-bottom:6px">الزيارة الحالية</div><div class="chk" id="estage">${pillH('stage','1',st.stage==='1','الأولى: فتح')}${pillH('stage','2',st.stage==='2','التانية: كل حاجة')}</div></div>`:''}
+${(st.more==='1'&&st.stage==='1')?`<div class="s" style="margin:10px 0;color:#8a6d1f">الزيارة الأولى فتح بس — مفيش بيانات قنوات فيها. كل البيانات بتتسجل في الزيارة التانية.</div>`:`<div class="s" style="margin:12px 0 6px">بيانات القنوات</div>${body}`}
 <label style="margin-top:12px">ملاحظة مهمة (بتظهر هايلايت في ملف العيان)</label>
 <textarea id="fnote" style="min-height:60px">${esc(st.note)}</textarea></div>`;
-const gate=()=>{const ant=anteriorSel();const w=el.querySelector('#egate');const h=el.querySelector('#ehint');
-if(w){w.style.opacity=ant?'1':'.45';w.style.pointerEvents=ant?'auto':'none'}if(h)h.style.display=ant?'none':''};
-el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{
-if(b.dataset.k==='more')st.more=b.dataset.v;else st.stage=b.dataset.v;
-el.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x.dataset.k==='more'?st.more===x.dataset.v:st.stage===x.dataset.v));
-const r=el.querySelector('#estage');if(r)r.style.display=st.more==='1'?'':'none'});
-window.__toothHook=()=>{try{gate()}catch(e){}};
-gate()}
+el.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{keepNote();
+if(b.dataset.k==='more')st.more=b.dataset.v;else if(b.dataset.k==='stage')st.stage=b.dataset.v;else if(b.dataset.t)act=b.dataset.t;
+draw()});
+el.querySelectorAll('[data-c]').forEach(inp=>{const i=+inp.dataset.c,f=inp.dataset.f;
+inp.oninput=inp.onchange=()=>{const d=st.endo[act];if(d&&d.canals[i]){d.canals[i][f]=inp.value;sync()}}});
+const po=el.querySelector('#epost');if(po)po.onchange=()=>{const d=st.endo[act];if(d){d.post=po.value;sync()}};
+const ad=el.querySelector('#ecadd');if(ad)ad.onclick=()=>{keepNote();const d=st.endo[act];if(d){d.canals.push({name:'',wl:'',ref:'',file:'',gp:''});sync();draw()}};
+el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{keepNote();const d=st.endo[act];if(d){d.canals.splice(+b.dataset.del,1);sync();draw()}});
+sync()};
+window.__toothHook=()=>{try{keepNote();draw()}catch(e){}};
+draw()}
 function visitForm(p,v,asNew){const isNew=!v||asNew;const F=[{k:'date',l:'تاريخ الزيارة',t:'date'},{k:'proc',l:'الإجراء',t:'sel',o:PROCS},{k:'fill',l:'',t:'fill'},{k:'teeth',l:'الأسنان (اختار من المخطط)',t:'teeth'},{k:'details',l:'تفاصيل الإجراء (التخدير، التقنية، المواد، النتيجة...)',t:'area'},{k:'rx',l:'الروشتة / التعليمات',t:'area'},{k:'fee',l:'الأتعاب',t:'number'},{k:'next',l:'موعد المتابعة',t:'date'}];
 if(isNew)F.push({k:'paidNow',l:'المدفوع الآن',t:'number'});
 form(isNew?'زيارة جديدة':'تعديل زيارة',F,v||{date:today(),proc:PROCS[0]},async o=>{
 const pn=o.paidNow;delete o.paidNow;const r={...(v||{id:uid(),patient:p.id,branch:p.branch}),...o};
 if(isFillProc(r.proc)&&r.fillVisits==='2'){r.courseId=r.courseId||uid();r.courseTotal=2;r.courseDone=(r.fillStage==='2')}
-else if(isEndoProc(r.proc)&&+r.endoStages>1){r.courseId=r.courseId||uid();r.courseTotal=+r.endoStages;r.courseDone=((+r.endoStage||1)>=r.courseTotal)}
+else if(isEndoProc(r.proc)&&+r.endoStages>1){r.courseId=r.courseId||uid();r.courseTotal=2;r.courseDone=((+r.endoStage||1)>=2)}
 else{delete r.courseId;delete r.courseTotal;delete r.courseDone}
 await put('visits',r);
 if(pn>0)await put('txns',{id:uid(),type:'in',cat:'دفعة مريض',patient:p.id,visit:r.id,branch:p.branch,amount:pn,date:o.date,note:o.proc});
